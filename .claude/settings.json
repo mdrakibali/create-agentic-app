@@ -2,18 +2,23 @@
   "permissions": {
     "allow": [
       "Bash(node --check *)",
-      "Bash(node --test*)",
-      "Bash(npm test*)",
-      "Bash(npm run check*)",
-      "Bash(npm pack --dry-run*)"
+      "Bash(node --test)",
+      "Bash(node --test *)",
+      "Bash(npm test)",
+      "Bash(npm test *)",
+      "Bash(npm run check)",
+      "Bash(npm pack --dry-run)"
     ],
     "ask": [
       "Bash(npm install*)",
       "Bash(npm link*)"
     ],
     "deny": [
-      "Read(./.env*)",
-      "Read(./.dev.vars*)",
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./.env.*.local)",
+      "Read(./.dev.vars)",
+      "Read(./.dev.vars.local)",
       "Bash(npm publish*)",
       "Bash(git push*)"
     ]

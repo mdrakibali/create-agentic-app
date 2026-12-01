@@ -1,5 +1,4 @@
 {
-  "_comment": "Optional Antigravity MCP template. Copy to .agents/mcp_config.json and set disabled: false only when needed. Never embed tokens.",
   "mcpServers": {
     "figma": {
       "url": "https://mcp.figma.com/mcp",
@@ -7,4 +6,3 @@
     }
   }
 }
-

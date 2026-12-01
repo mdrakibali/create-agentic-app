@@ -1,9 +1,7 @@
 {
-  "_comment": "Optional Cursor MCP template. Copy to .cursor/mcp.json only when needed; authorize via Settings > Tools & MCP and never embed tokens.",
   "mcpServers": {
     "figma": {
       "url": "https://mcp.figma.com/mcp"
     }
   }
 }
-
