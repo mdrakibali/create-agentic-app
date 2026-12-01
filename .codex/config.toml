@@ -1,0 +1,16 @@
+# Project-level Codex configuration for developing create-agentic-app.
+# Note: Codex loads .codex/config.toml only when this workspace is marked trusted.
+# Machine-local keys (model_provider, profiles, notify, otel) belong in ~/.codex/config.toml.
+
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+project_doc_max_bytes = 32768
+project_root_markers = [".git"]
+
+[agents]
+max_concurrent_threads_per_session = 6
+
+# Optional MCP server template (uncomment and configure only when opted in; never embed tokens).
+# [mcp_servers.figma]
+# url = "https://mcp.figma.com/mcp"
+# enabled = false

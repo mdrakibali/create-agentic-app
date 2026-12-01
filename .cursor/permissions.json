@@ -1,0 +1,17 @@
+{
+  "terminalAllowlist": [
+    "node --check *",
+    "node --test*",
+    "npm test*",
+    "npm run check*",
+    "npm pack --dry-run*"
+  ],
+  "autoRun": {
+    "allow_instructions": [
+      "Allow read-only inspection and running node --check, npm test, npm run check, and npm pack --dry-run."
+    ],
+    "block_instructions": [
+      "Never run npm publish, git push, or npm install without explicit user approval."
+    ]
+  }
+}

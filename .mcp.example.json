@@ -1,0 +1,9 @@
+{
+  "_comment": "Optional Claude Code MCP template. Copy to .mcp.json only when needed; authorize via client OAuth and never embed secrets.",
+  "mcpServers": {
+    "figma": {
+      "type": "http",
+      "url": "https://mcp.figma.com/mcp"
+    }
+  }
+}

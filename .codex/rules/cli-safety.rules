@@ -1,0 +1,75 @@
+# Codex execution policy rules for developing create-agentic-app (Starlark).
+# Applies when Codex evaluates commands outside the sandbox in a trusted workspace.
+
+prefix_rule(
+    pattern = ["node", ["--check", "--test"]],
+    decision = "allow",
+    justification = "Allow offline Node syntax checks and test suite runs.",
+    match = [
+        "node --check bin/cli.mjs",
+        "node --test",
+        "node --test --experimental-test-coverage",
+    ],
+    not_match = [
+        "node bin/cli.mjs create demo",
+    ],
+)
+
+prefix_rule(
+    pattern = ["npm", ["test", "pack"]],
+    decision = "allow",
+    justification = "Allow running offline test suite and dry-run tarball checks.",
+    match = [
+        "npm test",
+        "npm pack --dry-run",
+    ],
+    not_match = [
+        "npm publish",
+        "npm install",
+    ],
+)
+
+prefix_rule(
+    pattern = ["npm", "run", "check"],
+    decision = "allow",
+    justification = "Allow running the repository check script.",
+    match = [
+        "npm run check",
+    ],
+    not_match = [
+        "npm run unknown",
+    ],
+)
+
+prefix_rule(
+    pattern = ["npm", ["install", "ci", "link", "unlink"]],
+    decision = "prompt",
+    justification = "Dependency installation or global linking requires explicit approval.",
+    match = [
+        "npm install",
+        "npm link",
+    ],
+)
+
+prefix_rule(
+    pattern = ["npm", "publish"],
+    decision = "forbidden",
+    justification = "Never publish packages from agent sessions without explicit human release action.",
+    match = [
+        "npm publish",
+        "npm publish --access public",
+    ],
+)
+
+prefix_rule(
+    pattern = ["git", "push"],
+    decision = "forbidden",
+    justification = "Never push to remote repositories without explicit human approval.",
+    match = [
+        "git push",
+        "git push origin main",
+    ],
+    not_match = [
+        "git status",
+    ],
+)
