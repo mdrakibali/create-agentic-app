@@ -14,49 +14,29 @@ import { parseJsonSafe } from '../utils/json.mjs';
 const MONOREPO_MARKERS = Object.freeze(['pnpm-workspace.yaml', 'turbo.json', 'nx.json']);
 const DIRECTORY_MARKERS = Object.freeze(['src/app', 'src/server', 'src/modules', 'app', 'pages', 'tests', 'e2e', 'src']);
 
-const FILE_SIGNAL_GROUPS = Object.freeze([
-  { files: ['tsconfig.json'], category: 'language', dimension: 'language', packValue: 'typescript', confidence: 0.90 },
-  { files: ['next.config.ts', 'next.config.mjs', 'next.config.js', 'next.config.cjs'], category: 'framework', dimension: 'framework', packValue: 'nextjs', confidence: 0.85 },
-  { files: ['vite.config.ts', 'vite.config.mts', 'vite.config.js', 'vite.config.mjs'], category: 'tooling', dimension: null, packValue: null, confidence: 0.80 },
-  { files: ['open-next.config.ts', 'open-next.config.mjs', 'open-next.config.js'], category: 'deployment', dimension: 'deployment', packValue: 'opennext-cloudflare', confidence: 0.90 },
-  { files: ['wrangler.jsonc', 'wrangler.toml', 'wrangler.json'], category: 'deployment', dimension: 'deployment', packValue: 'cloudflare-workers', confidence: 0.85 },
-  { files: ['eas.json'], category: 'deployment', dimension: 'deployment', packValue: 'eas', confidence: 0.95 },
-  { files: ['drizzle.config.ts', 'drizzle.config.js', 'drizzle.config.mjs'], category: 'orm', dimension: 'orm', packValue: 'drizzle', confidence: 0.90 },
-  { files: ['components.json'], category: 'uiLibrary', dimension: 'uiLibrary', packValue: 'shadcn-ui', confidence: 0.95 },
-  { files: ['vitest.config.ts', 'vitest.config.mts', 'vitest.config.js'], category: 'testing', dimension: 'testing', packValue: 'vitest', confidence: 0.85 },
-  { files: ['playwright.config.ts', 'playwright.config.js'], category: 'testing', dimension: 'testing', packValue: 'vitest-playwright', confidence: 0.85 },
-  { files: ['pyproject.toml', 'requirements.txt'], category: 'language', dimension: 'language', packValue: 'python', confidence: 0.90 },
-  { files: ['go.mod'], category: 'language', dimension: 'language', packValue: 'go', confidence: 0.90 },
-  { files: ['Cargo.toml'], category: 'language', dimension: 'language', packValue: 'rust', confidence: 0.90 },
+const FILE_GROUPS = Object.freeze([
+  [['tsconfig.json'], 'language', 'language', 0.90, 'typescript'],
+  [['next.config.ts', 'next.config.mjs', 'next.config.js', 'next.config.cjs'], 'framework', 'framework', 0.85, 'nextjs'],
+  [['vite.config.ts', 'vite.config.mts', 'vite.config.js', 'vite.config.mjs'], 'tooling', null, 0.80, null],
+  [['open-next.config.ts', 'open-next.config.mjs', 'open-next.config.js'], 'deployment', 'deployment', 0.90, 'opennext-cloudflare'],
+  [['wrangler.jsonc', 'wrangler.toml', 'wrangler.json'], 'deployment', 'deployment', 0.85, 'cloudflare-workers'],
+  [['eas.json'], 'deployment', 'deployment', 0.95, 'eas'],
+  [['drizzle.config.ts', 'drizzle.config.js', 'drizzle.config.mjs'], 'orm', 'orm', 0.90, 'drizzle'],
+  [['components.json'], 'uiLibrary', 'uiLibrary', 0.95, 'shadcn-ui'],
+  [['vitest.config.ts', 'vitest.config.mts', 'vitest.config.js'], 'testing', 'testing', 0.85, 'vitest'],
+  [['playwright.config.ts', 'playwright.config.js'], 'testing', 'testing', 0.85, 'vitest-playwright'],
+  [['pyproject.toml', 'requirements.txt'], 'language', 'language', 0.90, 'python'],
+  [['go.mod'], 'language', 'language', 0.90, 'go'],
+  [['Cargo.toml'], 'language', 'language', 0.90, 'rust'],
 ]);
 
-const AI_FILE_MARKERS = Object.freeze([
-  { rel: 'AGENTS.md', client: null },
-  { rel: 'CLAUDE.md', client: 'claude' },
-  { rel: 'GEMINI.md', client: 'antigravity' },
-  { rel: '.cursorignore', client: 'cursor' },
-  { rel: '.mcp.json', client: 'claude' },
-]);
+const AI_FILES = Object.freeze([['AGENTS.md', null], ['CLAUDE.md', 'claude'], ['GEMINI.md', 'antigravity'], ['.cursorignore', 'cursor'], ['.mcp.json', 'claude']]);
+const AI_DIRS = Object.freeze([['.agents', 'antigravity'], ['.claude', 'claude'], ['.codex', 'codex'], ['.cursor', 'cursor']]);
+const PRISMA_DB = Object.freeze({ postgresql: 'postgresql', postgres: 'postgresql', cockroachdb: 'postgresql', sqlite: 'sqlite', mysql: 'mysql', mongodb: 'mongodb' });
 
-const AI_DIR_MARKERS = Object.freeze([
-  { rel: '.agents', client: 'antigravity' },
-  { rel: '.claude', client: 'claude' },
-  { rel: '.codex', client: 'codex' },
-  { rel: '.cursor', client: 'cursor' },
-]);
-
-const PRISMA_PROVIDER_MAP = Object.freeze({
-  postgresql: 'postgresql',
-  postgres: 'postgresql',
-  cockroachdb: 'postgresql',
-  sqlite: 'sqlite',
-  mysql: 'mysql',
-  mongodb: 'mongodb',
-});
-
-function makeSignal({ category, dimension = null, packValue = null, confidence, evidence, supportTier }) {
-  const tier = supportTier ?? (dimension && packValue ? getDimensionOption(dimension, packValue)?.tier ?? 'generic' : 'verified');
-  return { category, dimension, packValue, supportTier: tier, confidence, score: confidence, evidence };
+function signal(category, dimension, packValue, confidence, evidence) {
+  const supportTier = dimension && packValue ? getDimensionOption(dimension, packValue)?.tier ?? 'generic' : 'verified';
+  return { category, dimension, packValue, supportTier, confidence, score: confidence, evidence };
 }
 
 function lstatSafe(targetPath) {
@@ -79,9 +59,8 @@ function probeRegularFile(resolvedRoot, rel, warnings) {
 }
 
 function probeDir(resolvedRoot, rel, warnings) {
-  const parts = rel.split('/');
   let current = resolvedRoot;
-  for (const part of parts) {
+  for (const part of rel.split('/')) {
     if (!part || part === '.' || part === '..') return false;
     current = path.join(current, part);
     const st = lstatSafe(current);
@@ -115,7 +94,7 @@ function inspectAppJson(resolvedRoot, signals, warnings) {
     if (!exists || content === null) return;
     const parsed = parseJsonSafe(content, 'app.json');
     if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && Object.hasOwn(parsed, 'expo')) {
-      signals.push(makeSignal({ category: 'framework', dimension: 'framework', packValue: 'expo', confidence: 0.85, evidence: 'app.json#expo' }));
+      signals.push(signal('framework', 'framework', 'expo', 0.85, 'app.json#expo'));
     }
   } catch (err) {
     warnings.push(`Skipped app.json inspection: ${err.message}`);
@@ -125,43 +104,35 @@ function inspectAppJson(resolvedRoot, signals, warnings) {
 function inspectPrismaSchema(resolvedRoot, signals, warnings) {
   const schemaPath = probeRegularFile(resolvedRoot, 'prisma/schema.prisma', warnings);
   if (!schemaPath) return;
-  signals.push(makeSignal({ category: 'orm', dimension: 'orm', packValue: 'prisma', confidence: 0.90, evidence: 'prisma/schema.prisma' }));
+  signals.push(signal('orm', 'orm', 'prisma', 0.90, 'prisma/schema.prisma'));
   try {
     const { exists, content } = readFileNoFollow(schemaPath, { maxBytes: MAX_DETECT_BYTES });
     if (!exists || typeof content !== 'string') return;
     const match = content.match(/datasource\s+[A-Za-z_][A-Za-z0-9_]*\s*\{[\s\S]*?\bprovider\s*=\s*["']([A-Za-z0-9_-]+)["']/i);
     const providerKey = match?.[1]?.toLowerCase();
-    const mappedDb = providerKey ? PRISMA_PROVIDER_MAP[providerKey] : null;
-    if (mappedDb) {
-      signals.push(makeSignal({
-        category: 'database',
-        dimension: 'database',
-        packValue: mappedDb,
-        confidence: 0.95,
-        evidence: `prisma/schema.prisma: provider=${providerKey}`,
-      }));
-    }
+    const mappedDb = providerKey ? PRISMA_DB[providerKey] : null;
+    if (mappedDb) signals.push(signal('database', 'database', mappedDb, 0.95, `prisma/schema.prisma: provider=${providerKey}`));
   } catch (err) {
     warnings.push(`Skipped prisma/schema.prisma inspection: ${err.message}`);
   }
 }
 
 function inspectAiMarkers(resolvedRoot, existingAgentic, warnings) {
-  const clientSet = new Set();
+  const clients = new Set();
   const existingAiFiles = [];
-  for (const marker of AI_FILE_MARKERS) {
-    if (probeRegularFile(resolvedRoot, marker.rel, warnings)) {
-      existingAiFiles.push(marker.rel);
-      if (marker.client) clientSet.add(marker.client);
+  for (const [rel, client] of AI_FILES) {
+    if (probeRegularFile(resolvedRoot, rel, warnings)) {
+      existingAiFiles.push(rel);
+      if (client) clients.add(client);
     }
   }
-  for (const marker of AI_DIR_MARKERS) {
-    if (probeDir(resolvedRoot, marker.rel, warnings)) {
-      existingAiFiles.push(marker.rel);
-      if (marker.client) clientSet.add(marker.client);
+  for (const [rel, client] of AI_DIRS) {
+    if (probeDir(resolvedRoot, rel, warnings)) {
+      existingAiFiles.push(rel);
+      if (client) clients.add(client);
     }
   }
-  const existingAiClients = SUPPORTED_CLIENTS.filter((client) => clientSet.has(client));
+  const existingAiClients = SUPPORTED_CLIENTS.filter((client) => clients.has(client));
   const conflictRisks = existingAgentic
     ? []
     : existingAiFiles.map((rel) => `Existing ${rel} detected without .agentic/manifest.json; review or back up before init.`);
@@ -181,31 +152,26 @@ export function analyzeRepoSignals(root) {
   const resolvedRoot = path.resolve(root);
   const warnings = [];
   const signals = [];
-
   const git = detectGit(resolvedRoot, warnings);
+
   const monorepoMarkers = [];
   for (const marker of MONOREPO_MARKERS) {
     if (probeRegularFile(resolvedRoot, marker, warnings)) {
       monorepoMarkers.push(marker);
-      signals.push(makeSignal({ category: 'monorepo', confidence: 0.90, evidence: marker }));
-      if (marker === 'pnpm-workspace.yaml') {
-        signals.push(makeSignal({ category: 'packageManager', dimension: 'packageManager', packValue: 'pnpm', confidence: 0.85, evidence: marker }));
-      }
+      signals.push(signal('monorepo', null, null, 0.90, marker));
+      if (marker === 'pnpm-workspace.yaml') signals.push(signal('packageManager', 'packageManager', 'pnpm', 0.85, marker));
     }
   }
-
-  for (const group of FILE_SIGNAL_GROUPS) {
-    const matched = group.files.find((rel) => probeRegularFile(resolvedRoot, rel, warnings));
-    if (matched) signals.push(makeSignal({ ...group, evidence: matched }));
+  for (const [files, category, dim, conf, val] of FILE_GROUPS) {
+    const matched = files.find((rel) => probeRegularFile(resolvedRoot, rel, warnings));
+    if (matched) signals.push(signal(category, dim, val, conf, matched));
   }
 
   inspectAppJson(resolvedRoot, signals, warnings);
   inspectPrismaSchema(resolvedRoot, signals, warnings);
 
   const ciDetected = probeDir(resolvedRoot, '.github/workflows', warnings);
-  if (ciDetected) {
-    signals.push(makeSignal({ category: 'ci', confidence: 0.95, evidence: '.github/workflows' }));
-  }
+  if (ciDetected) signals.push(signal('ci', null, null, 0.95, '.github/workflows'));
 
   const detectedDirectories = DIRECTORY_MARKERS.filter((dir) => probeDir(resolvedRoot, dir, warnings));
   const existingAgentic = probeRegularFile(resolvedRoot, MANIFEST_PATH, warnings) !== null;
