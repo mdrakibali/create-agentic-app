@@ -108,7 +108,7 @@ function inspectPrismaSchema(resolvedRoot, signals, warnings) {
   try {
     const { exists, content } = readFileNoFollow(schemaPath, { maxBytes: MAX_DETECT_BYTES });
     if (!exists || typeof content !== 'string') return;
-    const match = content.match(/datasource\s+[A-Za-z_][A-Za-z0-9_]*\s*\{[\s\S]*?\bprovider\s*=\s*["']([A-Za-z0-9_-]+)["']/i);
+    const match = content.match(/datasource\s+[A-Za-z_][A-Za-z0-9_]*\s*\{[^}]*?\bprovider\s*=\s*["']([A-Za-z0-9_-]+)["']/i);
     const providerKey = match?.[1]?.toLowerCase();
     const mappedDb = providerKey ? PRISMA_DB[providerKey] : null;
     if (mappedDb) signals.push(signal('database', 'database', mappedDb, 0.95, `prisma/schema.prisma: provider=${providerKey}`));

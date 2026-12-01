@@ -29,7 +29,7 @@ export function assertSafeObject(value, label = 'object', seen = new Set()) {
   if (seen.has(value)) return value;
   seen.add(value);
   for (const key of Object.getOwnPropertyNames(value)) {
-    if (PROTO_POLLUTION_KEYS.has(key)) throw new Error(`Invalid ${label}: forbidden key "${key}".`);
+    if (PROTO_POLLUTION_KEYS.has(key)) throw new Error(`Forbidden key "${key}" in ${label}.`);
     const child = value[key];
     if (isPlainObject(child)) assertSafeObject(child, `${label}.${key}`, seen);
     if (Array.isArray(child)) {
@@ -47,15 +47,11 @@ export function normalizeClients(raw, label = 'clients') {
     throw new Error(`Invalid ${label}: expected non-empty client array.`);
   }
   const seen = new Set();
-  const out = [];
   for (const client of raw) {
     if (!isSupportedClient(client)) throw new Error(`Unknown AI client "${String(client)}".`);
-    if (!seen.has(client)) {
-      seen.add(client);
-      out.push(client);
-    }
+    seen.add(client);
   }
-  return out;
+  return [...seen];
 }
 
 /** Validates a dimension overrides map against DIMENSION_KEYS and allowed options. */
@@ -89,14 +85,15 @@ export function validateConventionsMap(raw, label = 'conventions') {
   if (!isPlainObject(raw)) throw new Error(`Invalid ${label}: expected plain object.`);
   const out = {};
   if (raw.maxFileLines !== undefined) {
-    if (raw.maxFileLines !== null && (!Number.isInteger(raw.maxFileLines) || raw.maxFileLines < 1)) {
-      throw new Error(`Invalid ${label}.maxFileLines: expected null or positive integer.`);
+    const validInt = Number.isInteger(raw.maxFileLines) && raw.maxFileLines >= 1;
+    if (raw.maxFileLines !== null && !validInt) {
+      throw new Error(`Invalid ${label}.maxFileLines.`);
     }
     out.maxFileLines = raw.maxFileLines;
   }
   for (const flag of ['strictTypeScript', 'disallowAny']) {
     if (raw[flag] !== undefined) {
-      if (typeof raw[flag] !== 'boolean') throw new Error(`Invalid ${label}.${flag}: expected boolean.`);
+      if (typeof raw[flag] !== 'boolean') throw new Error(`Invalid ${label}.${flag}.`);
       out[flag] = raw[flag];
     }
   }
@@ -105,30 +102,25 @@ export function validateConventionsMap(raw, label = 'conventions') {
 
 function assertSafeRelKey(rel, root) {
   if (typeof rel !== 'string' || rel.length === 0 || rel === MANIFEST_PATH) {
-    throw new Error(`Invalid manifest tracked path: "${String(rel)}".`);
+    throw new Error(`Invalid manifest path: "${String(rel)}".`);
   }
   if (root) {
     safePath(root, rel);
     return rel;
   }
-  if (rel.includes('\0') || rel.includes(':') || rel.includes('\\') || path.posix.isAbsolute(rel)) {
+  const bad = rel.includes('\0') || rel.includes(':') || rel.includes('\\') || rel.startsWith('/');
+  if (bad || rel.split('/').some((p) => !p || p === '.' || p === '..' || WINDOWS_RESERVED_RE.test(p.split('.')[0]))) {
     throw new Error(`Unsafe manifest path: "${rel}".`);
-  }
-  for (const part of rel.split('/')) {
-    if (!part || part === '.' || part === '..' || WINDOWS_RESERVED_RE.test(part.split('.')[0])) {
-      throw new Error(`Unsafe manifest path: "${rel}".`);
-    }
   }
   return rel;
 }
 
 /** Returns true ONLY for managed AI configuration and planning paths. */
 export function isManagedPath(rel) {
-  if (typeof rel !== 'string' || rel.length === 0) return false;
-  if (rel.includes('\0') || rel.includes('\\') || rel.includes(':') || rel.startsWith('/')) return false;
-  for (const part of rel.split('/')) {
-    if (!part || part === '.' || part === '..') return false;
+  if (typeof rel !== 'string' || !rel || rel.includes('\0') || rel.includes('\\') || rel.includes(':') || rel.startsWith('/')) {
+    return false;
   }
+  if (rel.split('/').some((p) => !p || p === '.' || p === '..')) return false;
   if (rel === 'AGENTS.md' || rel === 'CLAUDE.md') return true;
   if (MANAGED_PREFIXES.some((prefix) => rel.startsWith(prefix))) return true;
   return DOCS_MD_RE.test(rel);
@@ -138,12 +130,10 @@ export function isManagedPath(rel) {
 export function validateManifest(raw, root) {
   assertSafeObject(raw, 'manifest');
   const rawVer = raw.schemaVersion;
-  let schemaVersion = 1;
-  if (rawVer !== undefined && rawVer !== null) {
-    if (rawVer !== 1 && rawVer !== 2) throw new Error(`Unsupported manifest schemaVersion: ${String(rawVer)}.`);
-    schemaVersion = rawVer;
+  if (rawVer !== undefined && rawVer !== null && rawVer !== 1 && rawVer !== 2) {
+    throw new Error(`Unsupported manifest schemaVersion: ${String(rawVer)}.`);
   }
-
+  const schemaVersion = rawVer ?? 1;
   const projectType = normalizeProjectType(raw.projectType ?? raw.template);
   if (!projectType) throw new Error('Invalid manifest: missing or unknown projectType/template.');
 
@@ -154,34 +144,28 @@ export function validateManifest(raw, root) {
       : normalizeClients(rawClients, 'manifest.clients');
 
   const mode = raw.generationMode ?? raw.mode;
-  if (mode !== undefined && mode !== null) {
-    const allowedLegacy = schemaVersion === 1 && (mode === 'create' || mode === 'init');
-    if (!allowedLegacy && !GENERATION_MODES.includes(mode)) {
-      throw new Error(`Invalid manifest generationMode: "${String(mode)}".`);
-    }
+  const okLegacy = schemaVersion === 1 && (mode === 'create' || mode === 'init');
+  if (mode !== undefined && mode !== null && !okLegacy && !GENERATION_MODES.includes(mode)) {
+    throw new Error(`Invalid manifest generationMode: "${String(mode)}".`);
   }
   if (raw.dimensions !== undefined) validateDimensionsMap(raw.dimensions, 'manifest.dimensions');
   if (raw.optionalModules !== undefined) validateOptionalModulesMap(raw.optionalModules, 'manifest.optionalModules');
   if (raw.conventions !== undefined) validateConventionsMap(raw.conventions, 'manifest.conventions');
-
-  const customTechnologies = [];
-  if (raw.customTechnologies !== undefined) {
-    if (!Array.isArray(raw.customTechnologies)) throw new Error('Invalid manifest.customTechnologies.');
-    for (const item of raw.customTechnologies) customTechnologies.push(normalizeCustomTechItem(item));
+  if (raw.customTechnologies !== undefined && !Array.isArray(raw.customTechnologies)) {
+    throw new Error('Invalid manifest.customTechnologies.');
   }
+  const customTechnologies = (raw.customTechnologies || []).map((item) => normalizeCustomTechItem(item));
 
   if (!isPlainObject(raw.managed)) throw new Error('Invalid manifest: "managed" must be a plain object.');
   const managed = Object.create(null);
   for (const [key, hash] of Object.entries(raw.managed)) {
     assertSafeRelKey(key, root);
-    if (typeof hash !== 'string' || !SHA256_RE.test(hash)) throw new Error(`Invalid manifest hash for "${key}".`);
+    if (typeof hash !== 'string' || !SHA256_RE.test(hash)) throw new Error(`Invalid hash for "${key}".`);
     managed[key] = hash;
   }
-
   const rawScaffolded = raw.scaffolded ?? raw.scaffoldedOnce ?? [];
   if (!Array.isArray(rawScaffolded)) throw new Error('Invalid manifest: "scaffolded" must be an array.');
   const scaffolded = [...new Set(rawScaffolded.map((rel) => assertSafeRelKey(rel, root)))];
-
   return { ...raw, schemaVersion, projectType, clients, customTechnologies, managed, scaffolded };
 }
 
@@ -215,16 +199,8 @@ export function normalizeLegacyManifest(manifest) {
 }
 
 /** Builds a schemaVersion 2 manifest record containing only AI managed hashes and scaffolded paths. */
-export function buildManifestV2({
-  command,
-  config,
-  aiFiles = {},
-  scaffoldFiles = {},
-  managed,
-  scaffolded,
-  previous,
-  now,
-} = {}) {
+export function buildManifestV2(opts = {}) {
+  const { command, config, aiFiles = {}, scaffoldFiles = {}, managed, scaffolded, previous, now } = opts;
   const timestamp = (now instanceof Date ? now : new Date(now ?? Date.now())).toISOString();
   const nextManaged = Object.create(null);
   if (managed) {
@@ -233,10 +209,7 @@ export function buildManifestV2({
     for (const [rel, body] of Object.entries(aiFiles)) nextManaged[rel] = sha256(body);
   }
   const nextScaffolded = [
-    ...new Set([
-      ...(Array.isArray(previous?.scaffolded) ? previous.scaffolded : []),
-      ...(Array.isArray(scaffolded) ? scaffolded : Object.keys(scaffoldFiles)),
-    ]),
+    ...new Set([...(previous?.scaffolded || []), ...(scaffolded ?? Object.keys(scaffoldFiles))]),
   ];
   return {
     schemaVersion: 2,

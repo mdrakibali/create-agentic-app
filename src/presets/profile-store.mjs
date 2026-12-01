@@ -28,43 +28,25 @@ import { formatJson, parseJsonSafe } from '../utils/json.mjs';
 import { normalizeCustomTechItem } from '../utils/text.mjs';
 
 const ALLOWED_PROFILE_KEYS = new Set([
-  'schemaVersion',
-  'name',
-  'label',
-  'description',
-  'generationMode',
-  'clients',
-  'packageManager',
-  'defaults',
-  'dimensions',
-  'byProjectType',
-  'optionalModules',
-  'conventions',
-  'customTechnologies',
-  'createdAt',
-  'updatedAt',
+  'schemaVersion', 'name', 'label', 'description', 'builtin', 'generationMode', 'clients',
+  'packageManager', 'defaults', 'dimensions', 'byProjectType', 'optionalModules',
+  'conventions', 'customTechnologies', 'createdAt', 'updatedAt',
 ]);
 
 function assertValidProfileName(name) {
   if (typeof name !== 'string' || !PROFILE_NAME_RE.test(name) || WINDOWS_RESERVED_RE.test(name)) {
-    throw new Error(
-      `Invalid profile name "${String(name)}". Use lowercase letters, numbers, and hyphens (max 40 chars).`,
-    );
+    throw new Error(`Invalid profile name "${String(name)}".`);
   }
   return name;
 }
 
 function assertWritableProfileName(name) {
   assertValidProfileName(name);
-  if (getBuiltinProfile(name)) {
-    throw new Error(`Built-in profile "${name}" cannot be modified or deleted.`);
-  }
+  if (getBuiltinProfile(name)) throw new Error(`Built-in profile "${name}" cannot be modified or deleted.`);
 }
 
 function validateSection(raw, label) {
-  if (!isPlainObject(raw)) {
-    throw new Error(`Invalid ${label}: expected plain object.`);
-  }
+  if (!isPlainObject(raw)) throw new Error(`Invalid ${label}: expected plain object.`);
   const out = {};
   if (raw.generationMode !== undefined) {
     if (!GENERATION_MODES.includes(raw.generationMode)) {
@@ -72,42 +54,29 @@ function validateSection(raw, label) {
     }
     out.generationMode = raw.generationMode;
   }
-  if (raw.clients !== undefined) {
-    out.clients = normalizeClients(raw.clients, `${label}.clients`);
-  }
+  if (raw.clients !== undefined) out.clients = normalizeClients(raw.clients, `${label}.clients`);
   if (raw.packageManager !== undefined) {
     if (!isValidDimensionValue('packageManager', raw.packageManager)) {
-      throw new Error(`Invalid ${label}.packageManager: "${String(raw.packageManager)}".`);
+      throw new Error(`Invalid ${label}.packageManager.`);
     }
     out.packageManager = raw.packageManager;
   }
-  if (raw.defaults !== undefined) {
-    out.defaults = validateDimensionsMap(raw.defaults, `${label}.defaults`);
-  }
-  if (raw.dimensions !== undefined) {
-    out.dimensions = validateDimensionsMap(raw.dimensions, `${label}.dimensions`);
-  }
+  if (raw.defaults !== undefined) out.defaults = validateDimensionsMap(raw.defaults, `${label}.defaults`);
+  if (raw.dimensions !== undefined) out.dimensions = validateDimensionsMap(raw.dimensions, `${label}.dimensions`);
   if (raw.optionalModules !== undefined) {
     out.optionalModules = validateOptionalModulesMap(raw.optionalModules, `${label}.optionalModules`);
   }
-  if (raw.conventions !== undefined) {
-    out.conventions = validateConventionsMap(raw.conventions, `${label}.conventions`);
-  }
+  if (raw.conventions !== undefined) out.conventions = validateConventionsMap(raw.conventions, `${label}.conventions`);
   if (raw.customTechnologies !== undefined) {
-    if (!Array.isArray(raw.customTechnologies)) {
-      throw new Error(`Invalid ${label}.customTechnologies: expected array.`);
-    }
+    if (!Array.isArray(raw.customTechnologies)) throw new Error(`Invalid ${label}.customTechnologies.`);
     out.customTechnologies = raw.customTechnologies.map((item) => normalizeCustomTechItem(item));
   }
   return out;
 }
 
 /** Resolves the OS-appropriate user profiles directory without creating it on disk. */
-export function resolveProfilesDir({
-  env = process.env,
-  platform = process.platform,
-  homedir = os.homedir(),
-} = {}) {
+export function resolveProfilesDir(opts = {}) {
+  const { env = process.env, platform = process.platform, homedir = os.homedir() } = opts;
   const pathImpl = platform === 'win32' ? path.win32 : path.posix;
   const base =
     platform === 'win32'
@@ -123,34 +92,27 @@ export function resolveProfilesDir({
 export function validateProfileData(data) {
   assertSafeObject(data, 'profile');
   for (const key of Object.keys(data)) {
-    if (!ALLOWED_PROFILE_KEYS.has(key)) {
-      throw new Error(`Unknown profile property "${key}".`);
-    }
+    if (!ALLOWED_PROFILE_KEYS.has(key)) throw new Error(`Unknown profile property "${key}".`);
   }
   if (data.schemaVersion !== undefined && data.schemaVersion !== 1 && data.schemaVersion !== 2) {
     throw new Error(`Unsupported profile schemaVersion: ${String(data.schemaVersion)}.`);
   }
-  if (data.name !== undefined) {
-    assertValidProfileName(data.name);
+  if (data.builtin !== undefined && typeof data.builtin !== 'boolean') {
+    throw new Error('Invalid profile.builtin: expected boolean.');
   }
+  if (data.name !== undefined) assertValidProfileName(data.name);
   const normalized = { schemaVersion: 2, ...validateSection(data, 'profile') };
   for (const textKey of ['name', 'label', 'description', 'createdAt', 'updatedAt']) {
     if (data[textKey] !== undefined) {
-      if (typeof data[textKey] !== 'string') {
-        throw new Error(`Invalid profile.${textKey}: expected string.`);
-      }
+      if (typeof data[textKey] !== 'string') throw new Error(`Invalid profile.${textKey}.`);
       normalized[textKey] = data[textKey];
     }
   }
   if (data.byProjectType !== undefined) {
-    if (!isPlainObject(data.byProjectType)) {
-      throw new Error('Invalid profile.byProjectType: expected plain object.');
-    }
+    if (!isPlainObject(data.byProjectType)) throw new Error('Invalid profile.byProjectType.');
     const byType = {};
     for (const [pt, cfg] of Object.entries(data.byProjectType)) {
-      if (!PROJECT_TYPES.includes(pt)) {
-        throw new Error(`Unknown project type "${pt}" in profile.byProjectType.`);
-      }
+      if (!PROJECT_TYPES.includes(pt)) throw new Error(`Unknown project type "${pt}" in profile.`);
       byType[pt] = validateSection(cfg, `profile.byProjectType.${pt}`);
     }
     normalized.byProjectType = byType;
@@ -161,14 +123,18 @@ export function validateProfileData(data) {
 function lstatDirOrNull(dirPath) {
   try {
     const st = fs.lstatSync(dirPath);
-    if (st.isSymbolicLink() || !st.isDirectory()) {
-      throw new Error(`Profiles directory must be a real directory: ${dirPath}`);
-    }
+    if (st.isSymbolicLink() || !st.isDirectory()) throw new Error(`Profiles dir must be real: ${dirPath}`);
     return st;
   } catch (err) {
     if (err?.code === 'ENOENT') return null;
     throw err;
   }
+}
+
+function resolveExistingProfileFile(name, opts) {
+  const profilesDir = resolveProfilesDir(opts);
+  if (!lstatDirOrNull(profilesDir)) throw new Error(`Profile "${name}" not found.`);
+  return safePath(profilesDir, `${name}.json`);
 }
 
 /** Lists built-in and saved user profiles without creating any config directories. */
@@ -187,9 +153,7 @@ export function listProfiles(opts = {}) {
   for (const dirent of fs.readdirSync(profilesDir, { withFileTypes: true })) {
     if (dirent.isSymbolicLink() || !dirent.isFile() || !dirent.name.endsWith('.json')) continue;
     const name = dirent.name.slice(0, -5);
-    if (!PROFILE_NAME_RE.test(name) || WINDOWS_RESERVED_RE.test(name) || getBuiltinProfile(name)) {
-      continue;
-    }
+    if (!PROFILE_NAME_RE.test(name) || WINDOWS_RESERVED_RE.test(name) || getBuiltinProfile(name)) continue;
     const filePath = safePath(profilesDir, dirent.name);
     const res = readFileNoFollow(filePath, { maxBytes: MAX_MANIFEST_BYTES });
     if (!res.exists) continue;
@@ -212,14 +176,10 @@ export function loadProfile(name, opts = {}) {
   assertValidProfileName(name);
   const builtin = getBuiltinProfile(name);
   if (builtin) return builtin;
-
-  const profilesDir = resolveProfilesDir(opts);
-  if (!lstatDirOrNull(profilesDir)) throw new Error(`Profile "${name}" not found.`);
-  const filePath = safePath(profilesDir, `${name}.json`);
+  const filePath = resolveExistingProfileFile(name, opts);
   const res = readFileNoFollow(filePath, { maxBytes: MAX_MANIFEST_BYTES });
   if (!res.exists) throw new Error(`Profile "${name}" not found.`);
-  const parsed = validateProfileData(parseJsonSafe(res.content, `profile "${name}"`));
-  return { ...parsed, name, builtin: false };
+  return { ...validateProfileData(parseJsonSafe(res.content, `profile "${name}"`)), name, builtin: false };
 }
 
 /** Validates and saves a custom user profile into the profiles directory. */
@@ -236,9 +196,7 @@ export function saveProfile(name, profileObj, opts = {}) {
 /** Deletes a saved custom user profile; rejects built-ins and symlinks. */
 export function deleteProfile(name, opts = {}) {
   assertWritableProfileName(name);
-  const profilesDir = resolveProfilesDir(opts);
-  if (!lstatDirOrNull(profilesDir)) throw new Error(`Profile "${name}" not found.`);
-  const filePath = safePath(profilesDir, `${name}.json`);
+  const filePath = resolveExistingProfileFile(name, opts);
   const kind = statRegularFileNoFollow(filePath);
   if (kind === 'missing') throw new Error(`Profile "${name}" not found.`);
   if (kind !== 'file') throw new Error(`Refusing non-regular profile file: ${filePath}`);

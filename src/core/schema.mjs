@@ -6,11 +6,7 @@ import {
   normalizeProjectType,
   toLegacyTemplate,
 } from '../catalog/project-types.mjs';
-import {
-  OPTIONAL_MODULE_KEYS,
-  applyProfileDefaults,
-  getBuiltinProfile,
-} from '../presets/builtin-profiles.mjs';
+import { applyProfileDefaults, getBuiltinProfile } from '../presets/builtin-profiles.mjs';
 import { validateProjectName } from '../utils/fs-safe.mjs';
 import { normalizeCustomTechItem, parseCommaList } from '../utils/text.mjs';
 import {
@@ -53,9 +49,7 @@ function resolveProjectType(opts) {
     if (raw === undefined || raw === null || raw === '') continue;
     const normalized = normalizeProjectType(raw);
     if (!normalized) {
-      throw new Error(
-        `Unknown project type "${raw}" from ${source}. Valid types: ${PROJECT_TYPES.join(', ')}.`,
-      );
+      throw new Error(`Unknown project type "${raw}" from ${source}. Valid: ${PROJECT_TYPES.join(', ')}.`);
     }
     return normalized;
   }
@@ -65,8 +59,7 @@ function resolveProjectType(opts) {
 
 function applyDimensionLayer(dimensions, explicitDims, layer, isFlags = false) {
   if (!isPlainObject(layer)) return;
-  const sources = [layer.dimensions, layer];
-  for (const src of sources) {
+  for (const src of [layer.dimensions, layer]) {
     if (!isPlainObject(src)) continue;
     for (const key of DIMENSION_KEYS) {
       if (src[key] !== undefined) {
@@ -93,9 +86,7 @@ function resolveClients(baseClients, layers, flags) {
     if (layer?.clients !== undefined) current = parseClientsValue(layer.clients);
   }
   const extraRaw = flags?.addClients ?? flags?.['add-client'];
-  if (extraRaw !== undefined) {
-    current = [...current, ...parseClientsValue(extraRaw)];
-  }
+  if (extraRaw !== undefined) current = [...current, ...parseClientsValue(extraRaw)];
   return normalizeClients(current, 'clients');
 }
 
@@ -110,12 +101,9 @@ function resolveGenerationMode({ command, modeInput, meta, fileConfig, flags, wi
     }
     return 'ai-only';
   }
-  const mode =
-    explicitMode ?? wizardOverrides?.generationMode ?? fileConfig?.generationMode ?? meta.defaultMode;
+  const mode = explicitMode ?? wizardOverrides?.generationMode ?? fileConfig?.generationMode ?? meta.defaultMode;
   if (!GENERATION_MODES.includes(mode)) {
-    throw new Error(
-      `Invalid generation mode "${String(mode)}". Expected one of: ${GENERATION_MODES.join(', ')}.`,
-    );
+    throw new Error(`Invalid generation mode "${String(mode)}". Expected: ${GENERATION_MODES.join(', ')}.`);
   }
   return mode;
 }
@@ -126,9 +114,7 @@ function applyOptionalLayer(target, layer, isFlags = false) {
     Object.assign(target, validateOptionalModulesMap(layer.optionalModules, 'optionalModules'));
   }
   if (!isFlags) return;
-  if (layer.ci === true && layer['no-ci'] === true) {
-    throw new Error('Conflicting flags: --ci and --no-ci cannot both be specified.');
-  }
+  if (layer.ci === true && layer['no-ci'] === true) throw new Error('Cannot combine --ci and --no-ci.');
   if (layer['no-ci'] === true) target.ci = false;
   if (layer.ci !== undefined) {
     if (typeof layer.ci !== 'boolean') throw new Error('Invalid flag "ci": expected boolean.');
@@ -136,11 +122,24 @@ function applyOptionalLayer(target, layer, isFlags = false) {
   }
   for (const [key, alias] of FLAG_OPTIONAL_ALIASES) {
     const val = layer[key] !== undefined ? layer[key] : layer[alias];
-    if (val !== undefined && OPTIONAL_MODULE_KEYS.includes(key)) {
+    if (val !== undefined) {
       if (typeof val !== 'boolean') throw new Error(`Invalid flag "${key}": expected boolean.`);
       target[key] = val;
     }
   }
+}
+
+function applyConventions(target, layer) {
+  if (!isPlainObject(layer)) return;
+  if (isPlainObject(layer.conventions)) {
+    Object.assign(target, validateConventionsMap(layer.conventions, 'conventions'));
+    return;
+  }
+  const flat = {};
+  for (const k of ['maxFileLines', 'strictTypeScript', 'disallowAny']) {
+    if (layer[k] !== undefined) flat[k] = layer[k];
+  }
+  if (Object.keys(flat).length > 0) Object.assign(target, validateConventionsMap(flat, 'conventions'));
 }
 
 function resolveCustomTechnologies(baseList, layers, flags) {
@@ -162,27 +161,13 @@ function resolveCustomTechnologies(baseList, layers, flags) {
 }
 
 /** Resolves and validates a frozen v2 configuration from 5 precedence layers. */
-export function resolveConfig({
-  command = 'create',
-  projectName,
-  projectTypeInput,
-  modeInput,
-  profileObj,
-  profileName,
-  detectedPartial,
-  fileConfig,
-  flags,
-  wizardOverrides,
-} = {}) {
+export function resolveConfig(opts = {}) {
+  const { command = 'create', projectName, projectTypeInput, modeInput } = opts;
+  const { profileObj, profileName, detectedPartial, fileConfig, flags, wizardOverrides } = opts;
   const validatedName =
     projectName !== undefined && projectName !== null ? validateProjectName(projectName) : null;
   const projectType = resolveProjectType({
-    command,
-    projectTypeInput,
-    detectedPartial,
-    fileConfig,
-    flags,
-    wizardOverrides,
+    command, projectTypeInput, detectedPartial, fileConfig, flags, wizardOverrides,
   });
   const effectiveProfileName = profileName ?? profileObj?.name ?? 'personal';
   const resolvedProfile = profileObj ?? getBuiltinProfile(effectiveProfileName);
@@ -194,7 +179,7 @@ export function resolveConfig({
 
   const dimensions = { ...base.dimensions };
   const explicitDims = new Set();
-  layers.forEach((layer) => applyDimensionLayer(dimensions, explicitDims, layer, layer === flags));
+  for (const layer of layers) applyDimensionLayer(dimensions, explicitDims, layer, layer === flags);
 
   if (!meta.hasUiBranch) {
     for (const dim of UI_BRANCH_DIMS) if (!explicitDims.has(dim)) dimensions[dim] = 'none';
@@ -212,29 +197,14 @@ export function resolveConfig({
   const conventions = { ...base.conventions };
   for (const layer of layers) {
     applyOptionalLayer(optionalModules, layer, layer === flags);
-    if (isPlainObject(layer?.conventions)) {
-      Object.assign(conventions, validateConventionsMap(layer.conventions, 'conventions'));
-    } else if (isPlainObject(layer)) {
-      const flat = {};
-      for (const k of ['maxFileLines', 'strictTypeScript', 'disallowAny']) {
-        if (layer[k] !== undefined) flat[k] = layer[k];
-      }
-      if (Object.keys(flat).length > 0) Object.assign(conventions, validateConventionsMap(flat));
-    }
+    applyConventions(conventions, layer);
   }
 
   return deepFreeze({
     schemaVersion: 2,
     projectName: validatedName,
     projectType,
-    generationMode: resolveGenerationMode({
-      command,
-      modeInput,
-      meta,
-      fileConfig,
-      flags,
-      wizardOverrides,
-    }),
+    generationMode: resolveGenerationMode({ command, modeInput, meta, fileConfig, flags, wizardOverrides }),
     profileName: effectiveProfileName,
     legacyTemplate: toLegacyTemplate(projectType),
     clients: resolveClients(base.clients, layers, flags),

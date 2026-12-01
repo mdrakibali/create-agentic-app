@@ -1,11 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import {
-  BACKUP_DIR,
-  MANIFEST_PATH,
-  PROTO_POLLUTION_KEYS,
-  VERSION,
-} from '../constants.mjs';
+import { BACKUP_DIR, MANIFEST_PATH, PROTO_POLLUTION_KEYS, VERSION } from '../constants.mjs';
 import { V01_DEFAULT_CLIENTS } from '../catalog/clients.mjs';
 import {
   ensureDirNoSymlink,
@@ -34,9 +29,7 @@ function assertNoPathPrefixCollisions(keys) {
   const prefixes = new Set();
   for (const rel of keys) {
     const parts = rel.split(/[\\/]/);
-    for (let i = 1; i < parts.length; i += 1) {
-      prefixes.add(parts.slice(0, i).join('/'));
-    }
+    for (let i = 1; i < parts.length; i += 1) prefixes.add(parts.slice(0, i).join('/'));
   }
   for (const rel of keys) {
     if (prefixes.has(rel.replace(/\\/g, '/'))) {
@@ -101,14 +94,7 @@ export function planApply(root, files, { previousManaged = {}, update = false, f
     } else if (update && prevHash === current) {
       changes.push({ rel, target, body, action: 'update', wanted });
     } else if (force) {
-      changes.push({
-        rel,
-        target,
-        body,
-        action: 'overwrite',
-        wanted,
-        existingContent: existing.content,
-      });
+      changes.push({ rel, target, body, action: 'overwrite', wanted, existingContent: existing.content });
     } else {
       conflicts.push(rel);
     }
@@ -117,10 +103,26 @@ export function planApply(root, files, { previousManaged = {}, update = false, f
   return { changes, conflicts, unchanged, skipped };
 }
 
+function uniqueBackupStamp(resolvedRoot) {
+  const base = new Date().toISOString().replace(/[:.]/g, '-');
+  let stamp = base;
+  let seq = 1;
+  while (true) {
+    try {
+      fs.lstatSync(path.join(resolvedRoot, BACKUP_DIR, stamp));
+      stamp = `${base}-${seq}`;
+      seq += 1;
+    } catch (err) {
+      if (err?.code === 'ENOENT') return stamp;
+      throw err;
+    }
+  }
+}
+
 function backupOverwrites(resolvedRoot, changes) {
   const overwrites = changes.filter((c) => c.action === 'overwrite');
   if (overwrites.length === 0) return [];
-  const safeTs = new Date().toISOString().replace(/[:.]/g, '-');
+  const safeTs = uniqueBackupStamp(resolvedRoot);
   const backedUp = [];
   for (const item of overwrites) {
     const backupRel = `${BACKUP_DIR}/${safeTs}/${item.rel}`;
@@ -148,9 +150,8 @@ function buildFallbackManifest({ managed, scaffolded, previous, update }) {
 }
 
 /** Applies scaffolded app files and managed AI files safely, writing manifest atomically last. */
-export function executeApply(
-  root,
-  {
+export function executeApply(root, opts = {}) {
+  const {
     appFiles = {},
     aiFiles = {},
     buildManifest,
@@ -160,8 +161,7 @@ export function executeApply(
     force = false,
     backup = true,
     previous,
-  } = {},
-) {
+  } = opts;
   if (!isPlainObject(appFiles) || !isPlainObject(aiFiles)) {
     throw new Error('appFiles and aiFiles must be plain objects.');
   }
@@ -177,39 +177,23 @@ export function executeApply(
 
   const previousManaged = previous?.managed || {};
   const appPlan = planApply(resolvedRoot, appFiles, { previousManaged: {}, update: false, force: false });
-  const aiPlan = planApply(resolvedRoot, aiFiles, {
-    previousManaged,
-    update: init ? false : update,
-    force,
-  });
+  const aiPlan = planApply(resolvedRoot, aiFiles, { previousManaged, update: init ? false : update, force });
 
-  const created = [...appPlan.changes, ...aiPlan.changes]
-    .filter((c) => c.action === 'create')
-    .map((c) => c.rel);
-  const updated = aiPlan.changes
-    .filter((c) => c.action === 'update' || c.action === 'overwrite')
-    .map((c) => c.rel);
+  const created = [...appPlan.changes, ...aiPlan.changes].filter((c) => c.action === 'create').map((c) => c.rel);
+  const updated = aiPlan.changes.filter((c) => c.action !== 'create').map((c) => c.rel);
   const conflicts = [...appPlan.conflicts, ...aiPlan.conflicts];
   const unchanged = [...appPlan.unchanged, ...aiPlan.unchanged];
   const skipped = [...unchanged, ...appPlan.skipped, ...aiPlan.skipped];
 
   if (dry) {
     return {
-      dry: true,
-      created,
-      updated,
-      backedUp: [],
-      conflicts,
-      unchanged,
-      skipped,
-      totalAppFiles: appKeys.length,
-      totalAiFiles: aiKeys.length,
+      dry: true, created, updated, backedUp: [], conflicts, unchanged, skipped,
+      totalAppFiles: appKeys.length, totalAiFiles: aiKeys.length,
     };
   }
 
   ensureDirNoSymlink(resolvedRoot, '.');
   const backedUp = force && backup ? backupOverwrites(resolvedRoot, aiPlan.changes) : [];
-
   for (const item of [...appPlan.changes, ...aiPlan.changes]) {
     const relDir = path.posix.dirname(item.rel);
     if (relDir !== '.') ensureDirNoSymlink(resolvedRoot, relDir);
@@ -218,9 +202,7 @@ export function executeApply(
 
   const nextManaged = Object.create(null);
   for (const [rel, hash] of Object.entries(previousManaged)) {
-    if (!hasOwn(appFiles, rel) && (isManagedPath(rel) || hasOwn(aiFiles, rel))) {
-      nextManaged[rel] = hash;
-    }
+    if (!hasOwn(appFiles, rel) && (isManagedPath(rel) || hasOwn(aiFiles, rel))) nextManaged[rel] = hash;
   }
   for (const item of aiPlan.changes) nextManaged[item.rel] = item.wanted;
   for (const rel of aiPlan.unchanged) nextManaged[rel] = sha256(aiFiles[rel]);
@@ -232,17 +214,8 @@ export function executeApply(
       : buildFallbackManifest({ managed: nextManaged, scaffolded: nextScaffolded, previous, update });
 
   writeAtomicTempRename(resolvedRoot, MANIFEST_PATH, formatJson(manifest));
-
   return {
-    dry: false,
-    created,
-    updated,
-    backedUp,
-    conflicts,
-    unchanged,
-    skipped,
-    totalAppFiles: appKeys.length,
-    totalAiFiles: aiKeys.length,
-    manifest,
+    dry: false, created, updated, backedUp, conflicts, unchanged, skipped,
+    totalAppFiles: appKeys.length, totalAiFiles: aiKeys.length, manifest,
   };
 }
