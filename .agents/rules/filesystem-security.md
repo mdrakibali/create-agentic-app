@@ -13,3 +13,4 @@ description: Path traversal, symlink safety, TOCTOU protection, manifest integri
 - Never install dependencies (`npm install`), run `git init`, commit, push, or publish automatically without explicit opt-in flags/consent.
 - Use `spawnSync(..., { shell: false })` with fixed commands/arguments (handle Windows `.cmd` safely without interpolating user input into shell strings).
 - Never embed, read, log, or expose secrets, tokens, or real credentials.
+

@@ -44,3 +44,4 @@ Run from repository root:
 - [docs/AI-CLIENT-COMPATIBILITY.md](docs/AI-CLIENT-COMPATIBILITY.md) — Official compatibility matrix across Antigravity, Claude Code, Codex, and Cursor
 - [docs/DEVELOPMENT-WORKFLOW.md](docs/DEVELOPMENT-WORKFLOW.md) — Root dev setup, skills, specialist roles, hooks, and multi-agent workflow
 - [docs/BASELINE-TEST-REPORT.md](docs/BASELINE-TEST-REPORT.md) — Verbatim baseline validation outputs and coverage metrics
+

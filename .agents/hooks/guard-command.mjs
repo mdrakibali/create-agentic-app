@@ -68,24 +68,25 @@ try {
 }
 
 const { client, command } = extractCommand(payload);
-let out = respond(client, 'pass', '');
+let decision = 'pass';
+let reason = '';
 
 for (const rule of DENY_PATTERNS) {
   if (rule.re.test(command)) {
-    out = respond(client, 'deny', rule.reason);
+    decision = 'deny';
+    reason = rule.reason;
     break;
   }
 }
 
-if (out === undefined || (!out.decision && !out.hookSpecificOutput && (!out.permission || out.permission === 'allow'))) {
-  if (!(out.decision === 'deny' || out.permission === 'deny' || out.hookSpecificOutput?.permissionDecision === 'deny')) {
-    for (const rule of ASK_PATTERNS) {
-      if (rule.re.test(command)) {
-        out = respond(client, 'ask', rule.reason);
-        break;
-      }
+if (decision === 'pass') {
+  for (const rule of ASK_PATTERNS) {
+    if (rule.re.test(command)) {
+      decision = 'ask';
+      reason = rule.reason;
+      break;
     }
   }
 }
 
-process.stdout.write(`${JSON.stringify(out)}\n`);
+process.stdout.write(`${JSON.stringify(respond(client, decision, reason))}\n`);

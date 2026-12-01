@@ -11,3 +11,4 @@ description: Testing discipline, coverage parity, npm packaging readiness, and d
 - Syntax-check all `.mjs` files (`node --check bin/cli.mjs src/*.mjs test/*.mjs`), run `npm run check`, inspect `node --test --experimental-test-coverage`, and run `npm pack --dry-run` before release changes.
 - Verify `bin/cli.mjs` preserves executable mode (`0755`) and shebang (`#!/usr/bin/env node`), and keep `"private": true` until all release blockers are explicitly resolved and approved.
 - Keep CLI `--help`, `README.md`, `GUIDE.bn.md`, and `docs/*.md` accurate to actual implemented behavior and clearly distinguish tested offline behavior from untested registry/live-client flows.
+

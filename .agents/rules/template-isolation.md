@@ -11,3 +11,4 @@ description: Strict separation between root maintainer AI configs and end-user g
 - Generated end-user AI files must be constructed strictly from `src/` modules and reflect the target project's selected `--template`, `--clients`, `--hono`, and `--figma` options.
 - Keep `package.json` `"files"` scoped so maintainer dotfiles and internal docs are not inadvertently published in the npm tarball.
 - Never run test scaffolding inside the repository working tree; always use `os.tmpdir()` sandboxes cleaned up on teardown so client config discovery never bleeds across boundaries.
+

@@ -1,0 +1,31 @@
+{
+  "description": "Safe optional lifecycle hooks for create-agentic-app CLI maintenance.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/.agents/hooks/guard-command.mjs\"",
+            "statusMessage": "Checking CLI safety policy",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/.agents/hooks/check-js-module.mjs\"",
+            "statusMessage": "Checking ESM syntax and 250-line ceiling",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

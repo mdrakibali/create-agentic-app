@@ -13,3 +13,4 @@ paths:
 - Derive package metadata (such as version `'0.2.0'`) from a single source rather than repeating literal strings across files.
 - Validate all CLI flags, positional arguments, template names, client lists, and project names before touching the filesystem, and return explicit non-zero exit codes on invalid input.
 - Keep `create-agentic-app` zero-runtime-dependency using Node.js `>=22` built-in `node:*` ESM APIs unless a new dependency is explicitly justified and approved.
+

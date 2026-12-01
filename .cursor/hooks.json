@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "hooks": {
+    "beforeShellExecution": [
+      {
+        "matcher": "(npm\\s+(publish|install|i|ci|link|unlink)|git\\s+push|rm\\s+-)",
+        "command": "node .agents/hooks/guard-command.mjs",
+        "timeout": 10
+      }
+    ],
+    "afterFileEdit": [
+      {
+        "command": "node .agents/hooks/check-js-module.mjs",
+        "timeout": 10
+      }
+    ]
+  }
+}

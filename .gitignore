@@ -18,3 +18,4 @@ AGENTS.override.md
 .claude/worktrees/
 .codex-log/
 .grok/trusted_folders.toml
+

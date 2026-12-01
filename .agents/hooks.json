@@ -1,0 +1,32 @@
+{
+  "safety-gate": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/guard-command.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "post-edit-js-check": {
+    "enabled": false,
+    "PostToolUse": [
+      {
+        "matcher": "edit_file|write_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/check-js-module.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

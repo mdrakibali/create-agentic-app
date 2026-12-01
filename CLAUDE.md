@@ -15,3 +15,4 @@ This file extends `@AGENTS.md` with Claude Code–specific orchestration and cus
 - **Permissions, hooks, & optional MCP:**
   - Shared project permissions and safe lifecycle hooks are configured in `.claude/settings.json` (invoking shared Node ESM guards in `.agents/hooks/`).
   - Optional MCP configuration template lives at `.mcp.example.json` (copy to `.mcp.json` only when opting in).
+

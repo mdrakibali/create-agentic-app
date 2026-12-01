@@ -1,0 +1,12 @@
+---
+description: Coordinate parallel Cursor subagents with exclusive file ownership, worktrees, and independent verification.
+alwaysApply: false
+---
+
+# Multi-Agent Orchestration Rules
+
+- For multi-part tasks with 2+ independent workstreams, launch actual concurrent native subagents (or `/best-of-n` / worktrees when comparing or isolating concurrent writers) instead of simulating parallel execution.
+- Assign exclusive file paths per worker; keep shared files (`package.json`, manifests, central registries) owned by a single integrator.
+- Pass exact target paths, engineering constraints, skills, and acceptance criteria explicitly in each worker prompt.
+- Run independent read-only `code-reviewer` and `security-auditor` checks plus `qa-engineer` validation before finalizing changes.
+

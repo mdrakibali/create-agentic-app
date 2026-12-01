@@ -10,3 +10,4 @@ description: Coordinate concurrent Antigravity subagents, Swarm workers, or work
 - Assign exclusive file paths per worker; keep shared files (`package.json`, manifests, central registries) owned by a single integrator.
 - Pass exact target paths, engineering constraints, skills, and acceptance criteria explicitly in each worker prompt.
 - After integration, run independent `code-reviewer`, `security-auditor`, and `qa-engineer` verification passes before presenting final completion.
+
