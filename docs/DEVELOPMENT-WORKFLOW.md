@@ -121,3 +121,4 @@ Shared in `.agents/skills/<name>/SKILL.md` (Antigravity, Codex, Cursor) and mirr
   - **Codex:** Uncomment `[mcp_servers.figma]` in `.codex/config.toml` (`enabled = true`) in a trusted workspace.
   - **Cursor:** Copy `.cursor/mcp.example.json` -> `.cursor/mcp.json` and authorize in **Settings > Tools & MCP**.
   - Never commit API keys, bearer tokens, or personal credentials into any `.mcp*` or `config.toml` file.
+

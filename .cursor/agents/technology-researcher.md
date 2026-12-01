@@ -11,3 +11,4 @@ Read `AGENTS.md`, `docs/AI-CLIENT-COMPATIBILITY.md`, and the `tech-compatibility
 Verify official documentation, configuration schemas, package versions, and breaking changes from primary vendor sources.
 Clearly separate verified facts (with URLs and verification dates) from unsupported features or unverified items.
 Do NOT modify repository files.
+

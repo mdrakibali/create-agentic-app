@@ -18,3 +18,4 @@ Conduct an independent read-only review of changed files and module boundaries a
 - Verify physical line counts (<= 250 lines without single-line cramming), single responsibility, absence of duplicated helpers/constants, input validation, error handling, and strict separation of maintainer configs from `src/`.
 - Report concrete findings with severity, `file:line`, observed evidence, and actionable fix recommendations.
 - Do NOT modify any files.
+

@@ -47,3 +47,4 @@ node --test --experimental-test-coverage
 - Claude Code Subagents & Worktrees: https://code.claude.com/docs/en/sub-agents , https://code.claude.com/docs/en/worktrees
 - Codex Subagents & Worktrees: https://learn.chatgpt.com/docs/agent-configuration/subagents , https://learn.chatgpt.com/docs/environments/git-worktrees
 - Cursor / Grok Build Subagents & Worktrees: https://docs.grok.com/build/agents-window/subagents , https://docs.grok.com/build/agents-window/configuration/worktrees
+

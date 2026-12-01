@@ -11,3 +11,4 @@ Read `AGENTS.md`, `docs/REPOSITORY-AUDIT.md`, and the `filesystem-security` skil
 Inspect `bin/`, `src/`, `test/`, and generated templates for path traversal, separator/null-byte/dangling-symlink bypasses, TOCTOU windows, manifest validation issues, user-file overwrite risks, `spawnSync` safety, secret exposure, and supply-chain issues.
 Report severity-ranked findings (`Critical`/`High`/`Medium`/`Low`/`Info`) with exact `file:line` evidence and remediation.
 Do NOT modify any files.
+

@@ -48,3 +48,4 @@ npm run check
 - Claude Code Memory, Skills & Subagents: https://code.claude.com/docs/en/memory , https://code.claude.com/docs/en/sub-agents
 - Codex Subagents & Skills: https://learn.chatgpt.com/docs/agent-configuration/subagents , https://learn.chatgpt.com/docs/build-skills
 - Cursor / Grok Build Rules, Skills & Subagents: https://docs.grok.com/build/agents-window/rules , https://docs.grok.com/build/agents-window/subagents
+

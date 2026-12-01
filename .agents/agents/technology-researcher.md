@@ -19,3 +19,4 @@ Verify current official specifications, configuration schemas, compatibility con
 - Prioritize primary official documentation URLs and schemas; never guess undocumented flags, paths, or package compatibility.
 - Clearly distinguish verified facts (with exact URLs and dates) from unsupported features or unverified assumptions.
 - Do NOT modify repository files. Return structured compatibility findings and exact citations to the coordinator.
+

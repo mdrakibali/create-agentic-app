@@ -18,3 +18,4 @@ Audit `bin/`, `src/`, `test/`, and generated template code for filesystem, execu
 - Check path resolution, `..`/null-byte/Windows-separator traversal, `lstatSync` symlink and dangling-symlink handling, TOCTOU windows, manifest validation, non-destructive preservation, `spawnSync` safety, and secret/env handling.
 - Report findings ordered by severity (`Critical`/`High`/`Medium`/`Low`/`Info`) with exact `file:line`, reproduction conditions, and concrete remediation.
 - Do NOT modify any files.
+

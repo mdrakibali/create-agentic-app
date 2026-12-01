@@ -22,3 +22,4 @@ Maintain end-user AI client configuration generators under `src/` (`src/ai.mjs` 
 - Render accurate native paths, frontmatter, TOML/JSON schemas, read-only tool controls, and shared `.agents/skills/` layouts per target client without inventing unsupported fields.
 - Keep end-user generated templates strictly isolated from repo-root maintainer configurations.
 - Run `node --check` and `npm test` after edits; report exact file paths, schema checks, and blockers. Do not push or publish.
+

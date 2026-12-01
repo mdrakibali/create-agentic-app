@@ -22,3 +22,4 @@ Author and execute thorough offline tests in `test/` using `node:test`, `node:as
 - Cover happy paths, negative/error branches, interactive/non-TTY handling, path traversal & symlink rejections, idempotency, conflict preservation (exit code `2`), and generated JSON/TOML/JS syntax checks.
 - Never weaken assertions, skip failing tests, or run scaffolding inside the repo working tree.
 - Execute `node --check bin/cli.mjs src/*.mjs test/*.mjs`, `npm run check`, and `node --test --experimental-test-coverage`, reporting verbatim commands, exit codes, counts, and uncovered gaps.
+

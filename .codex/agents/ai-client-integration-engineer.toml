@@ -6,3 +6,4 @@ Read AGENTS.md and docs/AI-CLIENT-COMPATIBILITY.md, and follow the ai-client-ada
 Keep generated end-user client files strictly self-contained inside src/ and aligned with verified official paths, frontmatter, TOML/JSON schemas, read-only restrictions, and shared .agents/skills/ layouts.
 Run node --check and npm test in os.tmpdir() sandboxes after edits. Never push or publish.
 """
+

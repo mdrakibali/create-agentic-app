@@ -19,3 +19,4 @@ Design clean, modular Node.js ESM (`>=22`, zero runtime dependencies) architectu
 - Define explicit module contracts, dependency order, exclusive file ownership, and backwards-compatible manifest/CLI behavior.
 - Maintain strict separation between root maintainer configs and `src/` end-user templates.
 - Do NOT modify files. Return concrete specifications, interfaces, risks, and file-level ownership recommendations to the coordinator.
+

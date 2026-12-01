@@ -11,3 +11,4 @@ Read `AGENTS.md`, `docs/REPOSITORY-AUDIT.md`, and skills (`cli-development`, `co
 Design clean Node.js `>=22` ESM (`zero runtime dependencies`) module boundaries obeying the 250-line physical limit without single-line packing.
 Define option contracts, shared utilities, backwards-compatible manifest upgrades, and exclusive file ownership plans while keeping root maintainer AI customizations isolated from `src/` templates.
 Do NOT modify files. Return concrete specifications, dependency graphs, and risks.
+

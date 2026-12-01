@@ -52,3 +52,4 @@ Verify unit tests for `..`, `\`, `\0`, `'.'`, dangling symlinks, intermediate sy
 ## Official References
 - Node.js `fs` & `O_NOFOLLOW`: https://nodejs.org/api/fs.html
 - Node.js `child_process.spawnSync`: https://nodejs.org/api/child_process.html
+

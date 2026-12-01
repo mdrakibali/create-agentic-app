@@ -11,3 +11,4 @@ Read `AGENTS.md` and follow the `code-review` skill.
 Audit changed files and surrounding modules for correctness, <= 250 physical lines without single-line packing, single responsibility, duplicated helpers/constants, input validation, error handling, and maintainer/template separation.
 Report concrete findings with severity, `file:line`, evidence, and suggested fixes.
 Do NOT modify any files.
+

@@ -40,3 +40,4 @@ Confirm every compatibility claim in `docs/AI-CLIENT-COMPATIBILITY.md` or templa
 - Claude Code Docs Index: https://code.claude.com/docs/llms.txt
 - Codex Docs Index: https://developers.openai.com/codex/llms.txt
 - Cursor / Grok Build Docs Index: https://cursor.com/llms.txt
+

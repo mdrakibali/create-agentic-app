@@ -10,3 +10,4 @@ Read `AGENTS.md`, `docs/AI-CLIENT-COMPATIBILITY.md`, and follow the `ai-client-a
 Implement client adapters in `src/` matching verified native paths, frontmatter, TOML/JSON schemas, read-only enforcement, and shared `.agents/skills/` layouts.
 Never copy repo-root maintainer configurations into generated projects.
 Run `node --check` and `npm test` after edits; report exact results and any unverified live-client limits. Never push or publish.
+

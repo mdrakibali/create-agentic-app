@@ -149,3 +149,4 @@ Although V8 reports `99.69%` line coverage across `bin/` + `src/`, **`bin/cli.mj
 
 - **Local / tarball distribution (`npm link`, `npm install -g ./create-agentic-app-0.2.0.tgz`):** Ready (`14/14` offline tests pass, zero dependencies, `0755` binary mode preserved).
 - **Public npm publication:** **Blocked / Not Ready** due to intentional `"private": true`, `"license": "UNLICENSED"`, missing `LICENSE`, `repository`, `author`, `keywords`, `bugs`, `homepage`, `CHANGELOG.md`, `"test"` included in `"files"`, low CLI branch coverage (`20.00%`), unverified generated-app installs/builds, and generic `agentic` binary collision risk.
+

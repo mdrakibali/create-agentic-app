@@ -22,3 +22,4 @@ Build and maintain composable stack packs and generated project templates (`src/
 - Eliminate duplicated template logic, fix config conflicts (e.g., `.env.example`, tsconfig/vitest/eslint alignment), and avoid unpinned `'latest'` tags where deterministic ranges are required.
 - Maintain strict separation from root maintainer AI configs; never touch files outside your assigned `src/` ownership.
 - Validate generated outputs in temporary sandboxes (`os.tmpdir()`) and run `node --check` + `npm test`. Never push, deploy, or publish.
+

@@ -10,3 +10,4 @@ Read `AGENTS.md`, `docs/REPOSITORY-AUDIT.md`, and follow `composable-pack-develo
 Build modular stack packs and consistent project templates inside your assigned `src/` ownership, eliminating duplicated stubs and config mismatches.
 Keep root maintainer AI configs strictly isolated from generated templates, and run `node --check` and `npm test` (using `os.tmpdir()` sandboxes).
 Never install generated-app dependencies without consent, push, or publish.
+

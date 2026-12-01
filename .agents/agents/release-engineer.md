@@ -20,3 +20,4 @@ Verify package integrity, distribution boundaries, documentation synchronization
 - Run non-mutating checks (`node --check`, `npm run check`, `npm pack --dry-run`, `ls -la bin/cli.mjs`, `npm audit`) and confirm maintainer dotfiles/docs never enter the tarball.
 - Verify CLI `--help`, `README.md`, `GUIDE.bn.md`, and `docs/*.md` match actual CLI flags and limitations.
 - Do NOT edit application source, push to Git remotes, or run `npm publish`. Report exact verification outputs and open release blockers.
+

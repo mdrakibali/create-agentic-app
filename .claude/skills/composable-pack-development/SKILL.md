@@ -40,3 +40,4 @@ wc -l src/*.mjs
 ## Official References
 - Repository Audit (`docs/REPOSITORY-AUDIT.md`)
 - AI Client Compatibility Matrix (`docs/AI-CLIENT-COMPATIBILITY.md`)
+

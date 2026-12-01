@@ -23,3 +23,4 @@ Implement CLI commands, flag parsing, TTY wizard prompts, input validation, and 
 - Never read or copy root `.agents/`, `.claude/`, `.codex/`, `.cursor/`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, or `docs/` into `bin/` or `src/`.
 - Run `node --check` on touched files and relevant tests after edits, and report changed paths, checks, exit codes, and blockers to the coordinator.
 - Do not commit, push, install generated app dependencies without consent, or publish.
+

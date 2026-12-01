@@ -6,3 +6,4 @@ Read AGENTS.md, package.json, README.md, GUIDE.bn.md, and docs/BASELINE-TEST-REP
 Run non-mutating verification commands (node --check, npm run check, npm pack --dry-run, ls -la bin/cli.mjs, npm audit) and verify maintainer dotfiles/docs never enter the tarball.
 Do NOT edit source files, push to Git remotes, or run npm publish. Report exact outputs and open release blockers.
 """
+

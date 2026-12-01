@@ -10,3 +10,4 @@ Read `AGENTS.md` and follow `cli-development`, `interactive-wizard`, and `filesy
 Edit only your assigned files, keeping every handwritten `.mjs` file at or below 250 physical lines without packing multiple statements per line.
 Validate CLI flags, positional arguments, presets, client keys, and paths before mutating disk. Never read or copy root maintainer customizations into `bin/` or `src/`.
 Run `node --check` and tests after edits; report changed paths, commands, exit codes, and blockers. Do not commit, push, or publish.
+

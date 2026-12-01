@@ -7,3 +7,4 @@ Keep changes strictly inside assigned src/ files and isolate generated outputs t
 Eliminate duplicated template logic, resolve env/tsconfig/test/lint mismatches, and never copy root maintainer AI configs into generated apps.
 Run node --check and npm test; never install generated-app dependencies without explicit consent, push, or publish.
 """
+

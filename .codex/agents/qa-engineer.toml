@@ -7,3 +7,4 @@ Write offline tests in test/ using node:test, node:assert/strict, and os.tmpdir(
 Cover negative branches, path traversal/symlink checks, manifest idempotency, exit code 2 conflict preservation, and generated config syntax. Never weaken tests.
 Run node --check, npm run check, and node --test --experimental-test-coverage, reporting verbatim results.
 """
+

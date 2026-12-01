@@ -7,3 +7,4 @@ Only edit files explicitly assigned to you. Keep every handwritten .mjs module a
 Validate CLI flags, arguments, presets, clients, and paths before writing disk. Never read or copy root maintainer configs into bin/ or src/.
 Run node --check and relevant tests after edits, and report changed paths, commands, exit codes, and blockers. Do not commit, push, or publish.
 """
+

@@ -78,3 +78,4 @@ This reference documents the current officially verified capabilities, file path
   - `https://cursor.com/llms.txt` (308 -> `https://docs.grok.com/llms.txt`), `https://cursor.com/docs` (308 -> `https://docs.grok.com/build`)
   - `https://docs.grok.com/build/agents-window/rules.md`, `skills.md`, `subagents.md`, `hooks.md`, `mcp.md`, `plugins.md`, `configuration/worktrees.md`, `reference/permissions.md`, `reference/sandbox.md`, `reference/plugins.md`, `cloud-agent/setup.md`, `bugbot.md`
   - `https://docs.grok.com/build/features/project-rules.md`, `skills-plugins-marketplaces.md`, `subagents.md`, `workflows.md`, `worktrees.md`, `mcp-servers.md`, `hooks.md`, `permissions.md`, `settings/reference.md`
+
