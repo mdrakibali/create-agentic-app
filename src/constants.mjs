@@ -1,11 +1,11 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync } from "node:fs";
 
 const pkg = JSON.parse(
-  readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+  readFileSync(new URL("../package.json", import.meta.url), "utf8"),
 );
 
 /** Package version sourced once from package.json. */
-export const VERSION = typeof pkg.version === 'string' ? pkg.version : '0.0.0';
+export const VERSION = typeof pkg.version === "string" ? pkg.version : "0.0.0";
 
 /** Standard CLI process exit codes. */
 export const EXIT = Object.freeze({
@@ -15,9 +15,9 @@ export const EXIT = Object.freeze({
 });
 
 /** Relative workspace tracking directories and manifest path. */
-export const MANIFEST_PATH = '.agentic/manifest.json';
-export const BACKUP_DIR = '.agentic/backups';
-export const TMP_DIR = '.agentic/tmp';
+export const MANIFEST_PATH = ".agentic/manifest.json";
+export const BACKUP_DIR = ".agentic/backups";
+export const TMP_DIR = ".agentic/tmp";
 
 /** Validation regular expressions for names, slugs, and SHA-256 digests. */
 export const PROJECT_NAME_RE = /^[a-z][a-z0-9-]{0,62}$/;
@@ -33,16 +33,16 @@ export const MAX_MANIFEST_BYTES = 2 * 1024 * 1024;
 
 /** Keys rejected when validating or merging untrusted object maps. */
 export const PROTO_POLLUTION_KEYS = new Set([
-  '__proto__',
-  'constructor',
-  'prototype',
+  "__proto__",
+  "constructor",
+  "prototype",
 ]);
 
 /** Binaries permitted for child-process execution without a shell. */
 export const ALLOWLISTED_BINARIES = new Set([
-  'npm',
-  'pnpm',
-  'yarn',
-  'bun',
-  'git',
+  "npm",
+  "pnpm",
+  "yarn",
+  "bun",
+  "git",
 ]);

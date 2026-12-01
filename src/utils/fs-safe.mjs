@@ -5,17 +5,13 @@ import { PROJECT_NAME_RE, TMP_DIR, WINDOWS_RESERVED_RE } from '../constants.mjs'
 
 const { O_RDONLY, O_WRONLY, O_CREAT, O_EXCL } = fs.constants;
 const O_NOFOLLOW = fs.constants.O_NOFOLLOW ?? 0;
-const OS_ROOT_SYMLINKS = new Set([
-  '/tmp', '/var', '/etc', '/home', '/bin', '/lib', '/lib64', '/sbin',
-]);
+const OS_ROOT_SYMLINKS = new Set(['/tmp', '/var', '/etc', '/home', '/bin', '/lib', '/lib64', '/sbin']);
 
 function withCode(message, code) {
-  const err = new Error(message);
-  err.code = code;
-  return err;
+  return Object.assign(new Error(message), { code });
 }
 
-function assertNonEmptyPath(value, label) {
+function assertNonEmptyPath(value, label = 'path') {
   if (typeof value !== 'string' || value.length === 0 || value.includes('\0')) {
     throw new Error(`Invalid ${label}.`);
   }
@@ -31,18 +27,12 @@ function lstatOrNull(targetPath) {
 }
 
 function assertSafeRelSegments(rel, allowBackslashOnPosix) {
-  const abs =
-    path.isAbsolute(rel) || path.posix.isAbsolute(rel) || path.win32.isAbsolute(rel);
+  const abs = path.isAbsolute(rel) || path.posix.isAbsolute(rel) || path.win32.isAbsolute(rel);
   const badSlash = !allowBackslashOnPosix && process.platform !== 'win32' && rel.includes('\\');
-  if (rel.includes(':') || abs || badSlash) {
-    throw new Error(`Unsafe path: ${rel}`);
-  }
+  if (rel.includes(':') || abs || badSlash) throw new Error(`Unsafe path: ${rel}`);
   const parts = rel.split(/[\\/]/);
   for (const part of parts) {
-    if (
-      !part || part === '.' || part === '..' ||
-      /[ .]$/.test(part) || WINDOWS_RESERVED_RE.test(part.split('.')[0])
-    ) {
+    if (!part || part === '.' || part === '..' || /[ .]$/.test(part) || WINDOWS_RESERVED_RE.test(part.split('.')[0])) {
       throw new Error(`Unsafe path: ${rel}`);
     }
   }
@@ -51,8 +41,7 @@ function assertSafeRelSegments(rel, allowBackslashOnPosix) {
 
 function assertNotSymlinkParent(targetPath) {
   const st = lstatOrNull(targetPath);
-  if (!st) return;
-  if (process.platform !== 'win32' && OS_ROOT_SYMLINKS.has(targetPath)) return;
+  if (!st || (process.platform !== 'win32' && OS_ROOT_SYMLINKS.has(targetPath))) return;
   if (st.isSymbolicLink() || !st.isDirectory()) {
     throw new Error(`Refusing symbolic link or non-directory parent: ${targetPath}`);
   }
@@ -68,138 +57,25 @@ function assertRealParentChain(root, dir) {
       assertNotSymlinkParent(relCur);
     }
   }
-  const fsRoot = path.parse(root).root;
   let cur = path.dirname(root);
-  while (cur && cur !== fsRoot) {
+  while (cur && cur !== path.dirname(cur)) {
     assertNotSymlinkParent(cur);
-    const next = path.dirname(cur);
-    if (next === cur) break;
-    cur = next;
+    cur = path.dirname(cur);
   }
 }
 
-/** Validate a project directory basename against slug and Windows device rules. */
-export function validateProjectName(name) {
-  if (typeof name !== 'string' || !PROJECT_NAME_RE.test(name)) {
-    throw new Error(
-      'Use a lowercase project name starting with a letter, letters/numbers/hyphens only.',
-    );
-  }
-  if (WINDOWS_RESERVED_RE.test(name)) {
-    throw new Error(`Project name "${name}" is a reserved Windows device name.`);
-  }
-  return name;
+function assertRegularStat(st, targetPath) {
+  if (st.isSymbolicLink()) throw withCode(`Refusing symbolic link: ${targetPath}`, 'ELOOP');
+  if (st.isDirectory()) throw withCode(`Target path is a directory: ${targetPath}`, 'EISDIR');
+  if (!st.isFile()) throw new Error(`Refusing non-regular file: ${targetPath}`);
+  return st;
 }
 
-/** Validate target workspace root for create, init, update, doctor, check, or info. */
-export function validateTargetRoot(dir, command) {
-  if (dir !== undefined && (typeof dir !== 'string' || dir.includes('\0'))) {
-    throw new Error('Invalid target directory path.');
-  }
-  if (command === 'create' && (!dir || dir.trim() === '')) {
-    throw new Error('Supply a project name. See --help.');
-  }
-  if (dir && dir.trim() === '') {
-    throw new Error('Target directory cannot be empty whitespace.');
-  }
-  const root = path.resolve(dir || '.');
-  if (command === 'create') validateProjectName(path.basename(root));
-
-  const st = lstatOrNull(root);
-  if (st !== null) {
-    if (st.isSymbolicLink() || !st.isDirectory()) {
-      throw new Error('Target must be a real directory.');
-    }
-    if (command === 'create' && fs.readdirSync(root).length > 0) {
-      throw new Error('Target is not empty. Use agentic init for existing projects.');
-    }
-  } else if (command !== 'create') {
-    throw new Error('Existing directory required.');
-  }
-  if (command === 'create') assertRealParentChain(root, dir);
-  return { root, existed: st !== null };
-}
-
-/** Resolve a safe regular-file path inside root while blocking traversal and symlinks. */
-export function safePath(root, rel, { allowBackslashOnPosix = false } = {}) {
-  assertNonEmptyPath(root, 'root path');
-  assertNonEmptyPath(rel, 'relative path');
-  const resolvedRoot = path.resolve(root);
-  const parts = assertSafeRelSegments(rel, allowBackslashOnPosix);
-  const target = path.resolve(resolvedRoot, ...parts);
-  const relFromRoot = path.relative(resolvedRoot, target);
-  if (
-    !relFromRoot || relFromRoot === '..' ||
-    relFromRoot.startsWith(`..${path.sep}`) || path.isAbsolute(relFromRoot)
-  ) {
-    throw new Error('Path escape');
-  }
-  let current = resolvedRoot;
-  for (let i = 0; i < parts.length; i += 1) {
-    current = path.join(current, parts[i]);
-    const st = lstatOrNull(current);
-    if (!st) continue;
-    if (st.isSymbolicLink()) throw withCode(`Refusing symbolic link: ${current}`, 'ELOOP');
-    const isLast = i === parts.length - 1;
-    if (!isLast && !st.isDirectory()) {
-      throw withCode(`Expected directory at ${current}`, 'ENOTDIR');
-    }
-    if (isLast && st.isDirectory()) {
-      throw withCode(`Target path is a directory: ${current}`, 'EISDIR');
-    }
-    if (isLast && !st.isFile()) throw new Error(`Refusing non-regular file: ${current}`);
-  }
-  return target;
-}
-
-function ensureRealDir(dirPath, recursive = false) {
-  let st = lstatOrNull(dirPath);
-  if (!st) {
-    try {
-      fs.mkdirSync(dirPath, { recursive });
-    } catch (err) {
-      if (err?.code !== 'EEXIST') throw err;
-    }
-    st = fs.lstatSync(dirPath);
-  }
-  if (st.isSymbolicLink() || !st.isDirectory()) {
-    throw new Error(`Target must be a real directory: ${dirPath}`);
-  }
-}
-
-/** Create a relative directory hierarchy step by step while rejecting symlinks. */
-export function ensureDirNoSymlink(resolvedRoot, relDir) {
-  assertNonEmptyPath(resolvedRoot, 'root path');
-  const root = path.resolve(resolvedRoot);
-  ensureRealDir(root, true);
-  if (relDir === '' || relDir === '.') return root;
-  assertNonEmptyPath(relDir, 'directory path');
-
-  let current = root;
-  for (const part of assertSafeRelSegments(relDir, false)) {
-    current = path.join(current, part);
-    ensureRealDir(current, false);
-  }
-  return current;
-}
-
-/** Inspect a path without following symlinks. */
-export function statRegularFileNoFollow(filePath) {
+function assertPrecheck(filePath, allowMissing = true, createOnly = false) {
   assertNonEmptyPath(filePath, 'file path');
   const st = lstatOrNull(filePath);
-  if (!st) return 'missing';
-  if (st.isSymbolicLink()) return 'symlink';
-  if (st.isFile()) return 'file';
-  if (st.isDirectory()) return 'dir';
-  return 'other';
-}
-
-function assertPrecheck(filePath, { allowMissing, createOnly }) {
-  const kind = statRegularFileNoFollow(filePath);
-  if (kind === 'missing') return allowMissing;
-  if (kind === 'symlink') throw withCode(`Refusing symbolic link: ${filePath}`, 'ELOOP');
-  if (kind === 'dir') throw withCode(`Target path is a directory: ${filePath}`, 'EISDIR');
-  if (kind !== 'file') throw new Error(`Refusing non-regular file: ${filePath}`);
+  if (!st) return allowMissing;
+  assertRegularStat(st, filePath);
   if (createOnly) throw withCode(`File already exists: ${filePath}`, 'EEXIST');
   return true;
 }
@@ -213,29 +89,106 @@ function openNoFollow(filePath, flags, mode) {
   }
 }
 
-function assertFdIsRegularFile(fd, filePath) {
-  const st = fs.fstatSync(fd);
-  if (st.isDirectory()) throw withCode(`Target path is a directory: ${filePath}`, 'EISDIR');
-  if (!st.isFile()) throw new Error(`Refusing non-regular file: ${filePath}`);
-  return st;
+function ensureRealDir(dirPath, recursive = false) {
+  let st = lstatOrNull(dirPath);
+  if (!st) {
+    try {
+      fs.mkdirSync(dirPath, { recursive });
+    } catch (err) {
+      if (err?.code !== 'EEXIST') throw err;
+    }
+    st = fs.lstatSync(dirPath);
+  }
+  if (st.isSymbolicLink() || !st.isDirectory()) throw new Error(`Target must be a real directory: ${dirPath}`);
+}
+
+/** Validate a project directory basename against slug and Windows device rules. */
+export function validateProjectName(name) {
+  if (typeof name !== 'string' || !PROJECT_NAME_RE.test(name)) {
+    throw new Error('Use a lowercase project name starting with a letter, letters/numbers/hyphens only.');
+  }
+  if (WINDOWS_RESERVED_RE.test(name)) throw new Error(`Project name "${name}" is a reserved Windows device name.`);
+  return name;
+}
+
+/** Validate target workspace root for create, init, update, doctor, check, or info. */
+export function validateTargetRoot(dir, command) {
+  if (dir !== undefined && (typeof dir !== 'string' || dir.includes('\0'))) {
+    throw new Error('Invalid target directory path.');
+  }
+  if (command === 'create' && (!dir || !dir.trim())) throw new Error('Supply a project name. See --help.');
+  if (dir && !dir.trim()) throw new Error('Target directory cannot be empty whitespace.');
+  const root = path.resolve(dir || '.');
+  if (command === 'create') validateProjectName(path.basename(root));
+  const st = lstatOrNull(root);
+  if (st && (st.isSymbolicLink() || !st.isDirectory())) throw new Error('Target must be a real directory.');
+  if (st && command === 'create' && fs.readdirSync(root).length > 0) {
+    throw new Error('Target is not empty. Use agentic init for existing projects.');
+  }
+  if (!st && command !== 'create') throw new Error('Existing directory required.');
+  if (command === 'create') assertRealParentChain(root, dir);
+  return { root, existed: st !== null };
+}
+
+/** Resolve a safe regular-file path inside root while blocking traversal and symlinks. */
+export function safePath(root, rel, { allowBackslashOnPosix = false } = {}) {
+  assertNonEmptyPath(root, 'root path');
+  assertNonEmptyPath(rel, 'relative path');
+  const resolvedRoot = path.resolve(root);
+  const parts = assertSafeRelSegments(rel, allowBackslashOnPosix);
+  const target = path.resolve(resolvedRoot, ...parts);
+  const relFromRoot = path.relative(resolvedRoot, target);
+  if (!relFromRoot || relFromRoot === '..' || relFromRoot.startsWith(`..${path.sep}`) || path.isAbsolute(relFromRoot)) {
+    throw new Error('Path escape');
+  }
+  let current = resolvedRoot;
+  for (let i = 0; i < parts.length; i += 1) {
+    current = path.join(current, parts[i]);
+    const st = lstatOrNull(current);
+    if (!st) continue;
+    if (st.isSymbolicLink()) throw withCode(`Refusing symbolic link: ${current}`, 'ELOOP');
+    if (i < parts.length - 1 && !st.isDirectory()) throw withCode(`Expected directory at ${current}`, 'ENOTDIR');
+    if (i === parts.length - 1) assertRegularStat(st, current);
+  }
+  return target;
+}
+
+/** Create a relative directory hierarchy step by step while rejecting symlinks. */
+export function ensureDirNoSymlink(resolvedRoot, relDir) {
+  assertNonEmptyPath(resolvedRoot, 'root path');
+  const root = path.resolve(resolvedRoot);
+  ensureRealDir(root, true);
+  if (relDir === '' || relDir === '.') return root;
+  assertNonEmptyPath(relDir, 'directory path');
+  let current = root;
+  for (const part of assertSafeRelSegments(relDir, false)) {
+    current = path.join(current, part);
+    ensureRealDir(current);
+  }
+  return current;
+}
+
+/** Inspect a path without following symlinks. */
+export function statRegularFileNoFollow(filePath) {
+  assertNonEmptyPath(filePath, 'file path');
+  const st = lstatOrNull(filePath);
+  if (!st) return 'missing';
+  if (st.isSymbolicLink()) return 'symlink';
+  if (st.isFile()) return 'file';
+  return st.isDirectory() ? 'dir' : 'other';
 }
 
 /** Read a regular file without following symlinks and enforce optional byte limits. */
 export function readFileNoFollow(filePath, { maxBytes, encoding = 'utf8' } = {}) {
-  if (!assertPrecheck(filePath, { allowMissing: false, createOnly: false })) {
-    return { exists: false, content: null };
-  }
+  if (!assertPrecheck(filePath, false, false)) return { exists: false, content: null };
   let fd;
   try {
     fd = openNoFollow(filePath, O_RDONLY | O_NOFOLLOW);
-    const st = assertFdIsRegularFile(fd, filePath);
+    const st = assertRegularStat(fs.fstatSync(fd), filePath);
     if (maxBytes !== undefined && st.size > maxBytes) {
       throw new Error(`File exceeds ${maxBytes} byte limit: ${filePath}`);
     }
     const raw = fs.readFileSync(fd);
-    if (maxBytes !== undefined && raw.length > maxBytes) {
-      throw new Error(`File exceeds ${maxBytes} byte limit: ${filePath}`);
-    }
     return { exists: true, content: encoding ? raw.toString(encoding) : raw };
   } catch (err) {
     if (err?.code === 'ENOENT') return { exists: false, content: null };
@@ -245,33 +198,25 @@ export function readFileNoFollow(filePath, { maxBytes, encoding = 'utf8' } = {})
   }
 }
 
-function writeAllFd(fd, body) {
-  const buf = Buffer.isBuffer(body) ? body : Buffer.from(body, 'utf8');
-  let offset = 0;
-  while (offset < buf.length) {
-    offset += fs.writeSync(fd, buf, offset, buf.length - offset);
-  }
-}
-
 /** Write a regular file safely without following symlinks or truncating special files. */
 export function writeFileNoFollow(filePath, body, { createOnly = false } = {}) {
-  assertPrecheck(filePath, { allowMissing: true, createOnly });
+  assertPrecheck(filePath, true, createOnly);
   if (typeof body !== 'string' && !Buffer.isBuffer(body)) {
     throw new TypeError('File body must be a string or Buffer.');
   }
+  const buf = Buffer.isBuffer(body) ? body : Buffer.from(body, 'utf8');
   let fd;
   try {
     try {
       fd = openNoFollow(filePath, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o666);
-      writeAllFd(fd, body);
-      return;
     } catch (err) {
       if (err?.code !== 'EEXIST' || createOnly) throw err;
+      fd = openNoFollow(filePath, O_WRONLY | O_NOFOLLOW);
+      assertRegularStat(fs.fstatSync(fd), filePath);
+      fs.ftruncateSync(fd, 0);
     }
-    fd = openNoFollow(filePath, O_WRONLY | O_NOFOLLOW);
-    assertFdIsRegularFile(fd, filePath);
-    fs.ftruncateSync(fd, 0);
-    writeAllFd(fd, body);
+    let offset = 0;
+    while (offset < buf.length) offset += fs.writeSync(fd, buf, offset, buf.length - offset);
   } finally {
     if (fd !== undefined) fs.closeSync(fd);
   }
@@ -283,13 +228,10 @@ export function writeAtomicTempRename(root, relPath, body) {
   const target = safePath(resolvedRoot, relPath);
   ensureDirNoSymlink(resolvedRoot, path.dirname(relPath));
   const tmpDir = ensureDirNoSymlink(resolvedRoot, TMP_DIR);
-  const tmpPath = path.join(
-    tmpDir,
-    `tmp-${process.pid}-${Date.now()}-${randomBytes(6).toString('hex')}`,
-  );
+  const tmpPath = path.join(tmpDir, `tmp-${process.pid}-${Date.now()}-${randomBytes(6).toString('hex')}`);
   try {
     writeFileNoFollow(tmpPath, body, { createOnly: true });
-    assertPrecheck(target, { allowMissing: true, createOnly: false });
+    assertPrecheck(target, true, false);
     fs.renameSync(tmpPath, target);
   } catch (err) {
     try {

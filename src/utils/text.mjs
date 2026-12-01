@@ -173,3 +173,4 @@ export function normalizeNewlines(content) {
   }
   return content.replace(/\r\n/g, '\n');
 }
+

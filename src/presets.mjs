@@ -1,6 +1,14 @@
-export const templates = ['frontend-web','frontend-mobile','backend','fullstack-web'];
+export const templates = [
+  "frontend-web",
+  "frontend-mobile",
+  "backend",
+  "fullstack-web",
+];
 export const profiles = {
-  'frontend-web': {web:true}, 'frontend-mobile':{mobile:true}, backend:{backend:true}, 'fullstack-web':{web:true,backend:true}
+  "frontend-web": { web: true },
+  "frontend-mobile": { mobile: true },
+  backend: { backend: true },
+  "fullstack-web": { web: true, backend: true },
 };
 export const commonRules = `- Maximum 250 physical lines per handwritten JS/TS/TSX/JSX source file (including blanks/comments). Split large files by responsibility. Generated code, lockfiles and generated migrations are exempt; document other exceptions with team approval.
 - Extract meaningful child components into individual files; avoid defining multiple substantial components in one file. Reuse existing components first.
@@ -32,40 +40,143 @@ export const orchestration = `# Execution protocol
 6. Deliver a handover report with completed requirements, changed files, actual commands/results, unresolved risks, staging evidence, migration and rollback notes. Request approval before commit/push/deploy or production changes.
 `;
 const skills = {
- 'project-planning':['Plan a new feature or project, establish dependencies and acceptance criteria.','Inspect repo and scripts; collect real requirements and sources; document architecture, contracts, dependency graph, risks and acceptance tests. Separate assumptions from confirmed facts.'],
- 'parallel-development':['Coordinate large tasks using actual concurrent subagents.','Read docs/agentic-workflow.md; create a dependency graph, assign exclusive paths, launch ready work concurrently using native tools, collect and integrate results, unlock dependent tasks, report actual sessions and blockers.'],
- 'figma-to-web':['Implement or update web UI from Figma design.','Retrieve authorized frame metadata and screenshot via Figma MCP or supplied exports; identify tokens and reusable components; implement responsive accessible UI; compare rendered browser screenshot against design; record discrepancies.'],
- 'figma-to-mobile':['Implement mobile screens from Figma.','Inspect frames, states and assets; map design tokens to NativeWind; account for safe areas, keyboard, navigation and platform behavior; test actual devices or report missing device evidence.'],
- 'react-development':['Build Next.js components and improve rendering.','Inspect existing components; plan server/client boundaries; extract meaningful child components, types and data; choose state ownership; run tests and profile before adding memoization.'],
- 'expo-development':['Build Expo Router screens or native features.','Check Expo SDK compatibility via expo install; use typed navigation and platform-safe APIs; test dev build on devices, verify accessibility and safe areas; never expose tokens in public env.'],
- 'api-integration':['Connect real HTTP APIs to UI and validate integration.','Read actual API contract, auth and error schema; build typed client; handle loading, empty, error, retries and auth; test authorized staging API and inspect network response; do not invent endpoints or report mocks as real.'],
- 'backend-development':['Implement server endpoints, services and business logic.','Establish schema and authorization; validate inputs, implement service and repository, consistent errors, pagination and timeouts; write success/failure integration tests.'],
- 'hono-api':['Implement Hono routes and middleware.','Check Worker bindings and route contracts; validate, authorize, implement typed Hono handlers; test using app.request or Worker integration tests; verify deployed runtime separately.'],
- 'drizzle-database':['Design PostgreSQL schemas, queries and migrations.','Inspect existing schema and driver capabilities; plan indexes and transaction guarantees; generate and review migration SQL; apply only to authorized isolated database; test data integrity and rollback strategy.'],
- 'better-auth':['Implement or audit authentication with Better Auth.','Read provider/runtime integration docs; generate schema, review migration; configure trusted origins and secure secrets; test sign-up, sign-in, session, sign-out, denied access and abuse protection against test DB.'],
- 'cloudflare-worker':['Develop or deploy to Cloudflare Workers.','Inspect adapter, compatibility flags, bindings and runtime limits; use preview/staging, validate secrets and logs; check cache/queue behavior if used; require approval before remote deploy.'],
- 'code-review':['Independently review a diff against team rules.','Read acceptance criteria, diff and affected code; find correctness, maintainability, 250-line, type and architecture issues; report severity, file:line, evidence and suggested fix. Reviewers do not modify code unless explicitly assigned.'],
- 'security-audit':['Audit auth, inputs, secrets and dependencies.','Review threat boundaries, resource-level authorization, injection, CSRF/CORS, secret exposure and sensitive logs. Use safe local/staging tests; report risk and reproducible evidence; no live exploit or destructive action.'],
- 'performance-audit':['Investigate measured performance issues.','Establish baseline, inspect render/network/query behavior, profile real bottlenecks and compare after changes; no fabricated metrics or unnecessary memoization.'],
- 'testing':['Write and execute tests for features and integration.','Derive cases from acceptance criteria; write unit/contract/integration and appropriate E2E tests; cover failures and permissions; use isolated data; run actual scripts and report exit codes and skipped checks.'],
- 'release':['Prepare a verified handover and approved deployment.','Run final checks on integrated code; verify env, migrations, staging smoke tests, observability and rollback; report evidence and blockers; require explicit approval before commit/push/deploy.']
+  "project-planning": [
+    "Plan a new feature or project, establish dependencies and acceptance criteria.",
+    "Inspect repo and scripts; collect real requirements and sources; document architecture, contracts, dependency graph, risks and acceptance tests. Separate assumptions from confirmed facts.",
+  ],
+  "parallel-development": [
+    "Coordinate large tasks using actual concurrent subagents.",
+    "Read docs/agentic-workflow.md; create a dependency graph, assign exclusive paths, launch ready work concurrently using native tools, collect and integrate results, unlock dependent tasks, report actual sessions and blockers.",
+  ],
+  "figma-to-web": [
+    "Implement or update web UI from Figma design.",
+    "Retrieve authorized frame metadata and screenshot via Figma MCP or supplied exports; identify tokens and reusable components; implement responsive accessible UI; compare rendered browser screenshot against design; record discrepancies.",
+  ],
+  "figma-to-mobile": [
+    "Implement mobile screens from Figma.",
+    "Inspect frames, states and assets; map design tokens to NativeWind; account for safe areas, keyboard, navigation and platform behavior; test actual devices or report missing device evidence.",
+  ],
+  "react-development": [
+    "Build Next.js components and improve rendering.",
+    "Inspect existing components; plan server/client boundaries; extract meaningful child components, types and data; choose state ownership; run tests and profile before adding memoization.",
+  ],
+  "expo-development": [
+    "Build Expo Router screens or native features.",
+    "Check Expo SDK compatibility via expo install; use typed navigation and platform-safe APIs; test dev build on devices, verify accessibility and safe areas; never expose tokens in public env.",
+  ],
+  "api-integration": [
+    "Connect real HTTP APIs to UI and validate integration.",
+    "Read actual API contract, auth and error schema; build typed client; handle loading, empty, error, retries and auth; test authorized staging API and inspect network response; do not invent endpoints or report mocks as real.",
+  ],
+  "backend-development": [
+    "Implement server endpoints, services and business logic.",
+    "Establish schema and authorization; validate inputs, implement service and repository, consistent errors, pagination and timeouts; write success/failure integration tests.",
+  ],
+  "hono-api": [
+    "Implement Hono routes and middleware.",
+    "Check Worker bindings and route contracts; validate, authorize, implement typed Hono handlers; test using app.request or Worker integration tests; verify deployed runtime separately.",
+  ],
+  "drizzle-database": [
+    "Design PostgreSQL schemas, queries and migrations.",
+    "Inspect existing schema and driver capabilities; plan indexes and transaction guarantees; generate and review migration SQL; apply only to authorized isolated database; test data integrity and rollback strategy.",
+  ],
+  "better-auth": [
+    "Implement or audit authentication with Better Auth.",
+    "Read provider/runtime integration docs; generate schema, review migration; configure trusted origins and secure secrets; test sign-up, sign-in, session, sign-out, denied access and abuse protection against test DB.",
+  ],
+  "cloudflare-worker": [
+    "Develop or deploy to Cloudflare Workers.",
+    "Inspect adapter, compatibility flags, bindings and runtime limits; use preview/staging, validate secrets and logs; check cache/queue behavior if used; require approval before remote deploy.",
+  ],
+  "code-review": [
+    "Independently review a diff against team rules.",
+    "Read acceptance criteria, diff and affected code; find correctness, maintainability, 250-line, type and architecture issues; report severity, file:line, evidence and suggested fix. Reviewers do not modify code unless explicitly assigned.",
+  ],
+  "security-audit": [
+    "Audit auth, inputs, secrets and dependencies.",
+    "Review threat boundaries, resource-level authorization, injection, CSRF/CORS, secret exposure and sensitive logs. Use safe local/staging tests; report risk and reproducible evidence; no live exploit or destructive action.",
+  ],
+  "performance-audit": [
+    "Investigate measured performance issues.",
+    "Establish baseline, inspect render/network/query behavior, profile real bottlenecks and compare after changes; no fabricated metrics or unnecessary memoization.",
+  ],
+  testing: [
+    "Write and execute tests for features and integration.",
+    "Derive cases from acceptance criteria; write unit/contract/integration and appropriate E2E tests; cover failures and permissions; use isolated data; run actual scripts and report exit codes and skipped checks.",
+  ],
+  release: [
+    "Prepare a verified handover and approved deployment.",
+    "Run final checks on integrated code; verify env, migrations, staging smoke tests, observability and rollback; report evidence and blockers; require explicit approval before commit/push/deploy.",
+  ],
 };
 const roles = {
- 'web-engineer':'Implement assigned Next.js UI slices, reuse tokens and components, integrate APIs and write focused tests.',
- 'mobile-engineer':'Implement assigned Expo screens, navigation, API and storage with device-specific checks.',
- 'backend-engineer':'Implement assigned backend modules, validated contracts, authorization, services and integration tests.',
- 'integration-engineer':'Integrate ready UI and backend against verified contracts; confirm real staging calls and error handling.',
- 'database-engineer':'Own schema changes and migrations; validate SQL, indexes and integrity in isolated database.',
- 'qa-engineer':'Write tests and execute authorized local/staging checks. Report actual commands, results and coverage gaps.',
- 'code-reviewer':'Read-only independent review: correctness, 250-line policy, architecture, duplication and maintainability. Return file:line findings.',
- 'security-auditor':'Read-only independent security review; report evidence, severity and safe remediation.',
- 'performance-auditor':'Read-only analysis of measurable rendering, network and database bottlenecks; report evidence and proposals.',
- 'devops-engineer':'Prepare CI, staging, deployment and rollback configuration; do not deploy or push without approval.'
+  "web-engineer":
+    "Implement assigned Next.js UI slices, reuse tokens and components, integrate APIs and write focused tests.",
+  "mobile-engineer":
+    "Implement assigned Expo screens, navigation, API and storage with device-specific checks.",
+  "backend-engineer":
+    "Implement assigned backend modules, validated contracts, authorization, services and integration tests.",
+  "integration-engineer":
+    "Integrate ready UI and backend against verified contracts; confirm real staging calls and error handling.",
+  "database-engineer":
+    "Own schema changes and migrations; validate SQL, indexes and integrity in isolated database.",
+  "qa-engineer":
+    "Write tests and execute authorized local/staging checks. Report actual commands, results and coverage gaps.",
+  "code-reviewer":
+    "Read-only independent review: correctness, 250-line policy, architecture, duplication and maintainability. Return file:line findings.",
+  "security-auditor":
+    "Read-only independent security review; report evidence, severity and safe remediation.",
+  "performance-auditor":
+    "Read-only analysis of measurable rendering, network and database bottlenecks; report evidence and proposals.",
+  "devops-engineer":
+    "Prepare CI, staging, deployment and rollback configuration; do not deploy or push without approval.",
 };
-export function selectPreset(template, hono=false) {
- const p=profiles[template]; if(!p) throw Error('Unknown template');
- const rules=[commonRules, ...(p.web?[webRules]:[]), ...(p.mobile?[mobileRules]:[]), ...(p.backend?[backendRules]:[])];
- const names=['project-planning','parallel-development','code-review','security-audit','performance-audit','testing','release',...(p.web?['figma-to-web','react-development','cloudflare-worker']:[]),...(p.mobile?['figma-to-mobile','expo-development']:[]),...(p.web||p.mobile?['api-integration']:[]),...(p.backend?['backend-development','drizzle-database','better-auth','cloudflare-worker']:[]),...(template==='backend'||hono?['hono-api']:[])];
- const agents=['qa-engineer','code-reviewer','security-auditor','performance-auditor','devops-engineer',...(p.web?['web-engineer']:[]),...(p.mobile?['mobile-engineer']:[]),...(p.web||p.mobile?['integration-engineer']:[]),...(p.backend?['backend-engineer','database-engineer']:[])];
- return {rules,skills:Object.fromEntries([...new Set(names)].map(n=>[n,skills[n]])),roles:Object.fromEntries(agents.map(n=>[n,roles[n]]))};
+export function selectPreset(template, hono = false) {
+  const p = profiles[template];
+  if (!p) throw Error("Unknown template");
+  const rules = [
+    commonRules,
+    ...(p.web ? [webRules] : []),
+    ...(p.mobile ? [mobileRules] : []),
+    ...(p.backend ? [backendRules] : []),
+  ];
+  const names = [
+    "project-planning",
+    "parallel-development",
+    "code-review",
+    "security-audit",
+    "performance-audit",
+    "testing",
+    "release",
+    ...(p.web
+      ? ["figma-to-web", "react-development", "cloudflare-worker"]
+      : []),
+    ...(p.mobile ? ["figma-to-mobile", "expo-development"] : []),
+    ...(p.web || p.mobile ? ["api-integration"] : []),
+    ...(p.backend
+      ? [
+          "backend-development",
+          "drizzle-database",
+          "better-auth",
+          "cloudflare-worker",
+        ]
+      : []),
+    ...(template === "backend" || hono ? ["hono-api"] : []),
+  ];
+  const agents = [
+    "qa-engineer",
+    "code-reviewer",
+    "security-auditor",
+    "performance-auditor",
+    "devops-engineer",
+    ...(p.web ? ["web-engineer"] : []),
+    ...(p.mobile ? ["mobile-engineer"] : []),
+    ...(p.web || p.mobile ? ["integration-engineer"] : []),
+    ...(p.backend ? ["backend-engineer", "database-engineer"] : []),
+  ];
+  return {
+    rules,
+    skills: Object.fromEntries([...new Set(names)].map((n) => [n, skills[n]])),
+    roles: Object.fromEntries(agents.map((n) => [n, roles[n]])),
+  };
 }

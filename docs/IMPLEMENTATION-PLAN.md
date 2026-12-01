@@ -100,3 +100,12 @@ Wave 5 [Parallel Independent Read-Only Verification Gates]:
 | **W5-03** | `W4-03` | `qa-engineer` | Clean `npm run check` (`0` fail, `0` skipped) and `node --test --experimental-test-coverage` meeting `>= 92%` line / `>= 87%` branch aggregate and `>= 85%` CLI branch coverage. |
 | **W5-04** | `W4-03` | `release-engineer` | `bin/cli.mjs` `0755`, `npm audit` `0` vulns, `npm pack --dry-run` & `tar -tvf` confirm zero maintainer dotfiles/docs in tarball, `--help`/`README`/`GUIDE.bn.md` synced. |
 
+
+---
+
+## 4. Live Implementation Progress & Verification Log
+
+- **Wave 0b — Completed (`2026-12-01`):**
+  - **W0-01** (`src/constants.mjs` 48 lines, `src/utils/exec.mjs` 124 lines, `src/utils/fs-safe.mjs` 242 lines, `src/utils/json.mjs` 208 lines, `src/utils/text.mjs` 175 lines): Verified via `node --check src/constants.mjs src/utils/*.mjs` (exit `0`) and runtime ESM assertions (`ALL FINAL CHECKS PASSED!`). All files `<= 250` lines.
+  - **W0-02** (`src/catalog/clients.mjs` 99 lines, `src/catalog/versions.mjs` 157 lines, `src/catalog/dimensions.mjs` 214 lines, `src/catalog/project-types.mjs` 192 lines): Fixed `PROJECT_TYPE_META` `defaultMode` to `'architecture'` for all non-existing project types (`'ai-only'` for `'existing-project'`); verified zero `'latest'` tags, `node --check src/catalog/*.mjs` (exit `0`), and `npm run check` (`14/14` baseline tests still passing).
+- **Wave 1 (`W1-01` + `W1-02`) — In Progress.**

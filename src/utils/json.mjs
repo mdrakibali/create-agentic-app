@@ -171,7 +171,7 @@ export function formatTomlValue(val) {
     const pairs = Object.entries(val)
       .filter(([, v]) => v !== undefined)
       .map(([k, v]) => `${formatTomlKey(k)} = ${formatTomlValue(v)}`);
-    return `{ ${pairs.join(', ')} }`;
+    return pairs.length > 0 ? `{ ${pairs.join(', ')} }` : '{}';
   }
   throw new TypeError(`Unsupported TOML value: ${String(val)}`);
 }
