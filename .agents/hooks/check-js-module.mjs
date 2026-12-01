@@ -52,7 +52,10 @@ if (rawFile) {
   const absPath = path.resolve(cwd, rawFile);
   if (isRepoSourceMjs(cwd, absPath) && fs.existsSync(absPath)) {
     const stat = fs.lstatSync(absPath);
-    if (stat.isFile() && !stat.isSymbolicLink()) {
+    const realRoot = fs.realpathSync(cwd);
+    const realTarget = fs.realpathSync(absPath);
+    const insideRealRoot = realTarget.startsWith(realRoot + path.sep);
+    if (stat.isFile() && !stat.isSymbolicLink() && insideRealRoot) {
       const content = fs.readFileSync(absPath, 'utf8');
       const lines = content === '' ? 0 : content.split('\n').length - (content.endsWith('\n') ? 1 : 0);
       if (lines > 250) {

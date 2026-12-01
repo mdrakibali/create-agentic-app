@@ -28,7 +28,7 @@ This document explains how the root-level AI engineering environment is structur
 ├── .cursorignore                     # Protects .env* / temp artifacts from Cursor context
 ├── .mcp.example.json                 # Optional Claude Code MCP template (copy to .mcp.json when needed)
 ├── .agents/
-│   ├── hooks.json                    # Antigravity PreToolUse safety gate (on) + optional PostToolUse JS check (off)
+│   ├── hooks.json                    # Antigravity optional PreToolUse safety gate & PostToolUse JS check (opt-in)
 │   ├── mcp_config.example.json       # Optional Antigravity MCP template (disabled by default)
 │   ├── hooks/
 │   │   ├── guard-command.mjs         # Shared cross-client PreToolUse safety guard (blocks push/publish/destructive rm)
@@ -114,7 +114,7 @@ Shared in `.agents/skills/<name>/SKILL.md` (Antigravity, Codex, Cursor) and mirr
 - **Hooks (`guard-command.mjs` & `check-js-module.mjs`):**
   - `guard-command.mjs` blocks `npm publish`, `git push`, and destructive root/home `rm -rf`, and asks confirmation on `npm install`/`ci`/`link`/`unlink` while delegating all other commands cleanly to each client's permission model.
   - `check-js-module.mjs` runs non-blocking `node --check` and physical `<= 250` line advisories on edited `bin/`, `src/`, and `test/` `.mjs` files (enabled for Claude/Codex/Cursor `PostToolUse`/`afterFileEdit`; disabled by default in `.agents/hooks.json` since Antigravity `PostToolUse` discards stdout).
-  - Toggle Antigravity hooks in `.agents/hooks.json` (`"enabled": true|false`). Codex requires trusting the workspace and approving hook hashes via `/hooks`.
+  - Both hooks in `.agents/hooks.json` ship with `"enabled": false` by default (opt-in) so teams can enable `"safety-gate"` explicitly after verifying how their Antigravity runtime version interprets `"decision": "allow"` vs `"auto_approve"`. Codex requires trusting the workspace and approving hook hashes via `/hooks`.
 - **Optional MCP Templates (Disabled / Example-Only by Default):**
   - **Antigravity:** Copy `.agents/mcp_config.example.json` -> `.agents/mcp_config.json` and set `"disabled": false`.
   - **Claude Code:** Copy `.mcp.example.json` -> `.mcp.json` and authorize in session.

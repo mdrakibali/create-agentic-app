@@ -3,7 +3,7 @@
   "hooks": {
     "beforeShellExecution": [
       {
-        "matcher": "(npm\\s+(publish|install|i|ci|link|unlink)|git\\s+push|rm\\s+-)",
+        "matcher": "(npm\\s+(publish|install|i|ci|link|unlink)|git\\s+push|rm\\s+-[a-z]*[rf])",
         "command": "node .agents/hooks/guard-command.mjs",
         "timeout": 10
       }
