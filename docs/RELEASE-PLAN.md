@@ -1,7 +1,7 @@
 # Release Plan — `create-agentic-app`
 
 > **Status:** Release Roadmap & Governance Specification  
-> **Current Baseline:** `create-agentic-app@0.3.0` (`"private": true`, `"license": "UNLICENSED"`, zero runtime deps, `96` packaged files / `175.7 kB` packed, `645.3 kB` unpacked)
+> **Current Baseline:** `create-agentic-app@0.3.0` (`"private": true`, `"license": "UNLICENSED"`, zero runtime deps, `96` packaged files / `176.2 kB` packed, `648.4 kB` unpacked)
 
 ---
 
@@ -47,7 +47,7 @@ Verified directly against current `package.json`, `package-lock.json`, `README.m
   - *Current state:* Offline `v0.3.0` generation, unit, security, and artifact checks pass (`67/67`), while live `npm install`, `expo install --check`, `drizzle-kit`, `next build`, Playwright E2E, and live IDE discovery remain unverified online (`smoke/online-smoke.mjs` skips cleanly offline).
   - *Action:* Run `RUN_ONLINE_SMOKE=1 npm run test:smoke` in an online environment covering all verified presets and installed AI CLIs (`agy`, `claude`, `codex`), recording exact results cleanly in `docs/BASELINE-TEST-REPORT.md`.
 - [ ] **10. CLI `--help` / Docs / QA / Security Parity Gate**
-  - *Action:* Confirm offline suite (`0` failures, `0` skipped, `>= 92%` line coverage — `v0.3.0` reaches `96.63%` line / `79.96%` branch — work toward `>= 87%` branch prior to M3 public release) and `0` npm audit vulns, then update public install sections in `README.md` and `GUIDE.bn.md` when ready for `v1.0.0`.
+  - *Action:* Confirm offline suite (`0` failures, `0` skipped, `>= 92%` line coverage — `v0.3.0` reaches `96.66%` line / `80.55%` branch — work toward `>= 87%` branch prior to M3 public release) and `0` npm audit vulns, then update public install sections in `README.md` and `GUIDE.bn.md` when ready for `v1.0.0`.
 - [ ] **11. Explicit Human Sign-Off Before `git tag`, `git push`, or `npm publish`**
   - *Hard rule:* AI agents MUST NEVER execute `git push`, `git tag`, or `npm publish`. Present all Wave 5 reports, `npm pack --dry-run` / `tar -tvf` output, and online smoke logs to the maintainer for final manual execution or explicit authorization.
 

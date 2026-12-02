@@ -162,7 +162,7 @@ Recorded after Wave 4 & Wave 5 remediation on `create-agentic-app@0.3.0` (`"priv
 - Includes repository integrity gate enforcing `<= 250` physical lines per module, multi-line formatting, zero secrets, and zero root maintainer imports/reads inside `bin/` or `src/`.
 
 ### `node --test --experimental-test-coverage test/*.test.mjs` (Exit code: `0`)
-- Aggregate (`bin/` + `src/`): **`96.63%` line | `79.96%` branch | `96.05%` functions**.
+- Aggregate (`bin/` + `src/`): **`96.66%` line | `80.55%` branch | `96.05%` functions**.
   - `src/cli/parser.mjs`: `100.00%` line / `100.00%` branch / `100.00%` funcs
   - `src/cli/help.mjs`: `100.00%` line / `100.00%` branch / `100.00%` funcs
   - `src/cli/validate.mjs`: `95.91%` line / `93.02%` branch / `87.50%` funcs
@@ -174,7 +174,7 @@ Recorded after Wave 4 & Wave 5 remediation on `create-agentic-app@0.3.0` (`"priv
   - Note: Remaining uncovered V8 branches are primarily defensive nullish/optional-chaining fallbacks (`?.`, `?? {}`) and Windows-only runtime branches verified structurally via injected `platform: 'win32'` tests.
 
 ### `npm pack --dry-run` & `npm audit` & Smoke Check
-- `npm pack --dry-run` (Exit code: `0`): `create-agentic-app-0.3.0.tgz`, **`96` files**, **`175.7 kB` packed**, **`645.3 kB` unpacked** (zero maintainer dotfiles, `docs/`, or `smoke/` files included).
+- `npm pack --dry-run` (Exit code: `0`): `create-agentic-app-0.3.0.tgz`, **`96` files**, **`176.2 kB` packed**, **`648.4 kB` unpacked** (zero maintainer dotfiles, `docs/`, or `smoke/` files included).
 - `npm audit` (Exit code: `0`): **`found 0 vulnerabilities`**.
 - `ls -la bin/cli.mjs`: `-rwxr-xr-x` (`0755`), `node bin/cli.mjs --version` -> `0.3.0`.
 - `node smoke/online-smoke.mjs` (Exit code: `0`): skips cleanly unless `RUN_ONLINE_SMOKE=1`.

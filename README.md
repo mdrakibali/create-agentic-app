@@ -38,7 +38,7 @@ agentic --help
 ```bash
 # Default architecture scaffold (non-interactive examples)
 create-agentic-app my-web -p web-frontend --profile personal --figma
-create-agentic-app my-api -p dedicated-backend --framework express --orm prisma --db-provider supabase
+create-agentic-app my-api -p dedicated-backend --framework express --db postgresql --db-provider supabase --orm prisma
 
 # Full runnable starter apps (opt-in install & local git init)
 create-agentic-app shop -p fullstack-web --hono --starter --figma --install --git

@@ -49,11 +49,46 @@ test('W5 remediations: standalone Hono server guards, CORS allowlist, Prisma/Mon
   assert.match(honoNode.appFiles['src/index.mjs'], /MAX_BODY_BYTES/);
   assert.match(honoNode.appFiles['src/index.mjs'], /PAYLOAD_TOO_LARGE/);
   assert.match(honoNode.appFiles['src/index.mjs'], /BAD_REQUEST/);
+  assert.match(honoNode.appFiles['src/index.mjs'], /appendHeader/);
+  assert.match(honoNode.appFiles['src/index.mjs'], /headersSent/);
   assert.match(honoNode.appFiles['src/middleware/cors.mjs'], /resolveAllowedOrigin/);
   assert.match(honoNode.appFiles['src/middleware/cors.mjs'], /Vary/);
   assert.match(honoNode.appFiles['.env.example'], /MONGODB_URI=/);
-  assert.ok(honoNode.appFiles['prisma/schema.prisma']);
+  assert.match(honoNode.appFiles['prisma/schema.prisma'], /provider = "mongodb"/);
+  assert.match(honoNode.appFiles['prisma/schema.prisma'], /env\("MONGODB_URI"\)/);
+  assert.match(honoNode.aiFiles['docs/database.md'], /npm run db:generate/);
   assert.equal(honoNode.appFiles['drizzle/.gitkeep'], undefined);
+
+  const localSqlite = build({
+    projectTypeInput: 'dedicated-backend',
+    modeInput: 'starter',
+    flags: {
+      runtime: 'node',
+      framework: 'hono',
+      database: 'sqlite',
+      databaseProvider: 'local-sqlite',
+      orm: 'drizzle',
+      auth: 'better-auth',
+      deployment: 'node-docker',
+    },
+  });
+  assert.match(localSqlite.appFiles['src/database/client.ts'], /drizzle-orm\/better-sqlite3/);
+  assert.match(localSqlite.appFiles['src/auth.ts'], /drizzleAdapter/);
+
+  const bareSqlite = build({
+    projectTypeInput: 'dedicated-backend',
+    modeInput: 'starter',
+    flags: {
+      runtime: 'node',
+      framework: 'hono',
+      database: 'sqlite',
+      databaseProvider: 'none',
+      orm: 'drizzle',
+      auth: 'better-auth',
+      deployment: 'node-docker',
+    },
+  });
+  assert.doesNotMatch(bareSqlite.appFiles['src/auth.ts'], /drizzleAdapter/);
 
   const d1Full = build({
     projectTypeInput: 'fullstack-web',
@@ -105,5 +140,26 @@ test('W5 remediations: nested-array prototype pollution check & doctor symlink d
   const report = JSON.parse(docCtx.getStdout());
   assert.equal(report.ok, false);
   assert.ok(report.invalid.some((e) => e.path === 'AGENTS.md' && e.kind === 'symlink'));
+
+  const readmeExpress = path.join(sb.tmpRoot, 'readme-express');
+  assert.equal(
+    await runCli(
+      [
+        'create', readmeExpress, '-p', 'dedicated-backend',
+        '--framework', 'express', '--db', 'postgresql', '--db-provider', 'supabase', '--orm', 'prisma',
+        '--dry-run', '--quiet',
+      ],
+      makeIo(sb).io,
+    ),
+    0,
+  );
+  const outsideParent = path.join(sb.tmpRoot, 'outside-parent');
+  const linkedParent = path.join(sb.tmpRoot, 'sym-parent');
+  writeTree(outsideParent, { 'repo/package.json': '{}' });
+  fs.symlinkSync(outsideParent, linkedParent);
+  assert.equal(
+    await runCli(['init', path.join(linkedParent, 'repo'), '-p', 'existing-project', '--quiet'], makeIo(sb).io),
+    1,
+  );
 });
 

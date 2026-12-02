@@ -54,7 +54,7 @@ function addNeutralWebShells(files, config) {
     files['tests/smoke.test.mjs'] =
       "import { describe, it } from 'node:test';\nimport assert from 'node:assert/strict';\n\ndescribe('smoke', () => {\n  it('verifies baseline assertion', () => {\n    assert.equal('ok'.trim().length > 0, true);\n  });\n});\n";
   } else if (d.testing !== 'none') {
-    const importPath = isTs ? '@/utils/is-non-empty' : '../src/utils/is-non-empty';
+    const importPath = isTs ? '@/utils/is-non-empty' : '../src/utils/is-non-empty.mjs';
     files[`tests/smoke.test.${ext}`] =
       `import { describe, it, expect } from 'vitest';\nimport { isNonEmpty } from '${importPath}';\n\ndescribe('smoke utility', () => {\n  it('rejects whitespace', () => {\n    expect(isNonEmpty('   ')).toBe(false);\n  });\n  it('accepts non-empty strings', () => {\n    expect(isNonEmpty('ok')).toBe(true);\n  });\n});\n`;
   }

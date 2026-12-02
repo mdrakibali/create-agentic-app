@@ -20,6 +20,10 @@ function buildDrizzleClient(d, isTs) {
     const arg = isTs ? 'binding: D1Database' : 'binding';
     return `import { drizzle } from 'drizzle-orm/d1';\nimport * as schema from './schema${isTs ? '' : '.mjs'}';\n\nexport function createDatabase(${arg}) {\n  return drizzle(binding, { schema });\n}\n`;
   }
+  if (d.databaseProvider === 'local-sqlite') {
+    const arg = isTs ? 'url: string' : 'url';
+    return `import Database from 'better-sqlite3';\nimport { drizzle } from 'drizzle-orm/better-sqlite3';\nimport * as schema from './schema${isTs ? '' : '.mjs'}';\n\nexport function createDatabase(${arg}) {\n  return drizzle(new Database(url), { schema });\n}\n`;
+  }
   if (d.database === 'postgresql') {
     const arg = isTs ? 'url: string' : 'url';
     return `import { Pool } from 'pg';\nimport { drizzle } from 'drizzle-orm/node-postgres';\nimport * as schema from './schema${isTs ? '' : '.mjs'}';\n\nexport function createDatabase(${arg}) {\n  const pool = new Pool({ connectionString: url });\n  return drizzle(pool, { schema });\n}\n`;
@@ -67,7 +71,9 @@ function buildDrizzleConfig(base, d, ext) {
 }
 
 function buildPrismaSchema(d) {
-  const provider = d.database === 'sqlite' ? 'sqlite' : d.database === 'mysql' ? 'mysql' : 'postgresql';
+  const provider =
+    d.database === 'mongodb' ? 'mongodb' : d.database === 'sqlite' ? 'sqlite' : d.database === 'mysql' ? 'mysql' : 'postgresql';
+  const envName = d.database === 'mongodb' ? 'MONGODB_URI' : 'DATABASE_URL';
   return [
     'generator client {',
     '  provider = "prisma-client-js"',
@@ -75,7 +81,7 @@ function buildPrismaSchema(d) {
     '',
     'datasource db {',
     `  provider = "${provider}"`,
-    '  url      = env("DATABASE_URL")',
+    `  url      = env("${envName}")`,
     '}',
     '',
   ].join('\n');
@@ -184,7 +190,10 @@ export function applyDatabaseAuthScaffold(files, pkg, config, { isWeb = false } 
   if (d.auth === 'better-auth') {
     pkg.dependencies['better-auth'] = VERSIONS['better-auth'];
     const supportedDriver =
-      hasDrizzle && (d.database === 'postgresql' || d.databaseProvider === 'cloudflare-d1' || d.database === 'sqlite');
+      hasDrizzle &&
+      (d.database === 'postgresql' ||
+        d.databaseProvider === 'cloudflare-d1' ||
+        d.databaseProvider === 'local-sqlite');
     files[`${base}/auth.${ext}`] = buildBetterAuthFile(d, isCf, supportedDriver, isTs);
   } else if (d.auth === 'clerk') {
     pkg.dependencies['@clerk/nextjs'] = VERSIONS['@clerk/nextjs'];

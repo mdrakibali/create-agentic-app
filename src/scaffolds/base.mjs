@@ -153,6 +153,7 @@ export function resolveArchitectureDirs(config, packPlan) {
   return rawDirs.filter((dir) => {
     if (dir === 'drizzle') return d.orm === 'drizzle' || d.orm === 'drizzle-rc';
     if (dir === 'prisma') return d.orm === 'prisma';
+    if (dir === 'src/database') return d.database !== 'none';
     if (dir.startsWith('src/server/')) {
       return d.database !== 'none' || d.auth !== 'none' || d.framework === 'nextjs-hono' || Boolean(config.optionalModules?.honoAdapter);
     }

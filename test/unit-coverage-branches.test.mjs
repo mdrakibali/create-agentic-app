@@ -111,7 +111,22 @@ test('database-auth covers supabase postgres.js, node-postgres pg, cloudflare-d1
       deployment: 'none',
     },
   });
-  assert.match(sq.appFiles['src/database/client.ts'], /Missing database/);
+  assert.match(sq.appFiles['src/database/client.ts'], /drizzle-orm\/better-sqlite3/);
+
+  const mysqlFallback = build({
+    projectTypeInput: 'dedicated-backend',
+    modeInput: 'starter',
+    flags: {
+      runtime: 'node',
+      framework: 'hono',
+      database: 'mysql',
+      databaseProvider: 'none',
+      orm: 'drizzle',
+      auth: 'none',
+      deployment: 'none',
+    },
+  });
+  assert.match(mysqlFallback.appFiles['src/database/client.ts'], /Missing database/);
 });
 
 test('custom scaffolds cover rust, go, and js custom with node-test package.json', () => {

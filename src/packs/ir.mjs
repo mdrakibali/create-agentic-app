@@ -102,7 +102,7 @@ export function resolveQualityGates(config, caps, detection = null) {
       scripts.check = run('check');
     }
     if (caps.playwright) scripts.testE2e = run('test:e2e');
-    if (caps.orm === 'drizzle' || caps.orm === 'drizzle-rc') {
+    if (caps.orm === 'drizzle' || caps.orm === 'drizzle-rc' || caps.orm === 'prisma') {
       scripts.dbGenerate = run('db:generate');
       scripts.dbMigrate = run('db:migrate');
     }

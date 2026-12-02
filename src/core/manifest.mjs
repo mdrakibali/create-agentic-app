@@ -34,6 +34,8 @@ function inspectSafeValue(value, label, seen) {
     return;
   }
   if (Array.isArray(value)) {
+    if (seen.has(value)) return;
+    seen.add(value);
     for (let i = 0; i < value.length; i += 1) {
       inspectSafeValue(value[i], `${label}[${i}]`, seen);
     }
@@ -115,7 +117,7 @@ function assertSafeRelKey(rel, root) {
     return rel;
   }
   const bad = rel.includes('\0') || rel.includes(':') || rel.includes('\\') || rel.startsWith('/');
-  if (bad || rel.split('/').some((p) => !p || p === '.' || p === '..' || WINDOWS_RESERVED_RE.test(p.split('.')[0]))) {
+  if (bad || rel.split('/').some((p) => !p || p === '.' || p === '..' || /[ .]$/.test(p) || WINDOWS_RESERVED_RE.test(p.split('.')[0]))) {
     throw new Error(`Unsafe manifest path: "${rel}".`);
   }
   return rel;
