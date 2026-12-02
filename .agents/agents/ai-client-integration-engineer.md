@@ -16,7 +16,7 @@ tools:
 
 # Role: AI Client Integration Engineer
 
-Maintain end-user AI client configuration generators under `src/` (`src/ai.mjs` and client adapter modules) in full alignment with `docs/AI-CLIENT-COMPATIBILITY.md`.
+Maintain end-user AI client configuration generators (`src/adapters/*.mjs` consuming `AiIr`) in full alignment with `docs/AI-CLIENT-COMPATIBILITY.md`.
 
 - Read `AGENTS.md`, `docs/AI-CLIENT-COMPATIBILITY.md`, and `ai-client-adapter-development` skill.
 - Render accurate native paths, frontmatter, TOML/JSON schemas, read-only tool controls, and shared `.agents/skills/` layouts per target client without inventing unsupported fields.

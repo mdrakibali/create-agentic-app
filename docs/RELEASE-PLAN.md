@@ -1,7 +1,7 @@
 # Release Plan — `create-agentic-app`
 
 > **Status:** Release Roadmap & Governance Specification  
-> **Current Baseline:** `create-agentic-app@0.2.0` (`"private": true`, `"license": "UNLICENSED"`, zero runtime deps, `12` packaged files / `25.7 kB` packed)
+> **Current Baseline:** `create-agentic-app@0.3.0` (`"private": true`, `"license": "UNLICENSED"`, zero runtime deps, `96` packaged files / `175.7 kB` packed, `645.3 kB` unpacked)
 
 ---
 
@@ -29,8 +29,8 @@ Verified directly against current `package.json`, `package-lock.json`, `README.m
   - *Current state:* Missing `"author"`, `"repository"`, `"homepage"`, `"bugs"`, and `"keywords"`.
   - *Action:* Populate metadata (matching `origin git@github.com:mdrakibali/create-agentic-app.git` if published from this repo) and run `npm install --package-lock-only` so `package-lock.json` matches version, license, and normalized `bin`.
 - [ ] **4. Tarball `"files"` Cleanup & Dotfile Leak Audit**
-  - *Current state:* `package.json` `"files"` currently bundles `"test"` (`["bin", "src", "README.md", "GUIDE.bn.md", "test"]`).
-  - *Action:* Trim `"files"` for public `v1.0.0` to `["bin", "src", "README.md", "GUIDE.bn.md", "CHANGELOG.md", "LICENSE"]` (excluding `test/`, `smoke/`, `docs/`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.agents/`, `.claude/`, `.codex/`, `.cursor/`, `.mcp.example.json`, `.cursorignore`). Verify via `npm pack --dry-run`.
+  - *Current state:* `package.json` `"files"` keeps `"test"` alongside `"CHANGELOG.md"` for M1/M2 verification (`["bin", "src", "README.md", "GUIDE.bn.md", "CHANGELOG.md", "test"]`). Root dotfiles, `docs/`, and `smoke/` are excluded (`96` tarball entries audited via `npm pack --dry-run` / `tar -tvf`).
+  - *Action:* Trim `"files"` for public `v1.0.0` to `["bin", "src", "README.md", "GUIDE.bn.md", "CHANGELOG.md", "LICENSE"]`. Verify via `npm pack --dry-run`.
 - [ ] **5. Secondary Global Binary Collision Check (`agentic`)**
   - *Current state:* `"bin"` exports both `"create-agentic-app"` and generic `"agentic"`.
   - *Action:* Evaluate global `PATH` / npm collision risk for `"agentic"` prior to public launch; either drop/rename the alias to an unambiguous name or document the collision tradeoff explicitly upon maintainer sign-off.
@@ -40,14 +40,14 @@ Verified directly against current `package.json`, `package-lock.json`, `README.m
 - [ ] **7. Live npm Registry Package Name Ownership Check**
   - *Current state:* Offline sandbox (`EAI_AGAIN`) prevented verifying `create-agentic-app` availability on `npmjs.org` (`GUIDE.bn.md` warns about this).
   - *Action:* From an authenticated online environment, run `npm view create-agentic-app`. If unavailable, migrate to a scoped package (`@<scope>/create-agentic-app`) or verified unscoped name across CLI help, templates, and docs before `v1.0.0`.
-- [ ] **8. `CHANGELOG.md` Creation & Migration Notes**
-  - *Current state:* No root `CHANGELOG.md` exists.
-  - *Action:* Add `CHANGELOG.md` covering `v0.1.0`, `v0.2.0`, `v0.3.0`, `v0.4.0`, and `v1.0.0`, highlighting breaking defaults (`architecture` default vs `--starter`) and automatic `v0.2.0 -> v0.3.0` manifest migration.
+- [x] **8. `CHANGELOG.md` Creation & Migration Notes (M1 Complete; extend at M2/M3)**
+  - *Current state:* Root `CHANGELOG.md` created covering `v0.1.0`, `v0.2.0`, and `v0.3.0`, documenting breaking `architecture` default (`--starter` opt-in) and automatic `v0.2.0 -> v0.3.0` manifest migration.
+  - *Action:* Append `v0.4.0` and `v1.0.0` release sections before M2/M3 tags.
 - [ ] **9. Live Online Generated-Project & Client Smoke Verification**
-  - *Current state:* Offline generation & validators pass (`14/14` in `v0.2.0`), while live `npm install`, `expo install --check`, `drizzle-kit`, `next build`, Playwright E2E, and live IDE discovery remain unverified online.
+  - *Current state:* Offline `v0.3.0` generation, unit, security, and artifact checks pass (`67/67`), while live `npm install`, `expo install --check`, `drizzle-kit`, `next build`, Playwright E2E, and live IDE discovery remain unverified online (`smoke/online-smoke.mjs` skips cleanly offline).
   - *Action:* Run `RUN_ONLINE_SMOKE=1 npm run test:smoke` in an online environment covering all verified presets and installed AI CLIs (`agy`, `claude`, `codex`), recording exact results cleanly in `docs/BASELINE-TEST-REPORT.md`.
 - [ ] **10. CLI `--help` / Docs / QA / Security Parity Gate**
-  - *Action:* Confirm `W4-01`–`W5-04` pass (`0` failures, `0` skipped, `>= 92%` line / `>= 87%` branch V8 coverage, `0` npm audit vulns) and update public install sections in `README.md` and `GUIDE.bn.md` only when ready to publish `v1.0.0`.
+  - *Action:* Confirm offline suite (`0` failures, `0` skipped, `>= 92%` line coverage — `v0.3.0` reaches `96.63%` line / `79.96%` branch — work toward `>= 87%` branch prior to M3 public release) and `0` npm audit vulns, then update public install sections in `README.md` and `GUIDE.bn.md` when ready for `v1.0.0`.
 - [ ] **11. Explicit Human Sign-Off Before `git tag`, `git push`, or `npm publish`**
   - *Hard rule:* AI agents MUST NEVER execute `git push`, `git tag`, or `npm publish`. Present all Wave 5 reports, `npm pack --dry-run` / `tar -tvf` output, and online smoke logs to the maintainer for final manual execution or explicit authorization.
 

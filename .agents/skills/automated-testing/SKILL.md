@@ -7,7 +7,7 @@ description: Author and run offline unit, CLI integration, security, idempotency
 
 ## Prerequisites
 - Node.js `>=22` (`node:test`, `node:assert/strict`, `--experimental-test-coverage`).
-- Read `test/generator.test.mjs`, `docs/BASELINE-TEST-REPORT.md`, and `AGENTS.md`.
+- Read `test/helpers/sandbox.mjs`, `test/helpers/validators.mjs`, `docs/BASELINE-TEST-REPORT.md`, and `AGENTS.md`.
 
 ## Procedures
 1. **Isolate every test:** Create sandboxes strictly inside `os.tmpdir()` (`fs.mkdtempSync`) and remove them via `t.after(...)` so repo-root AI customizations never leak into tests.
@@ -33,14 +33,13 @@ description: Author and run offline unit, CLI integration, security, idempotency
 
 ## Validation Steps
 ```bash
-node --check bin/cli.mjs src/*.mjs test/*.mjs
 npm run check
-node --test --experimental-test-coverage
+npm run test:coverage
 ```
 
 ## Acceptance Criteria
 - All tests pass deterministically offline without network dependencies.
-- `bin/cli.mjs` and `src/*.mjs` achieve high branch coverage across validation, error, security, and manifest-update paths.
+- `bin/cli.mjs` and `src/**/*.mjs` achieve high branch coverage across validation, error, security, and manifest-update paths.
 - Verbatim test counts, branch coverage, and any offline/untested scopes are reported accurately.
 
 ## Official References

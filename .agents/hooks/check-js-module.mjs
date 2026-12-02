@@ -22,7 +22,7 @@ function isAntigravity(payload) {
 function isRepoSourceMjs(root, absPath) {
   const rel = path.relative(root, absPath).split(path.sep).join('/');
   if (rel.startsWith('..') || path.isAbsolute(rel)) return false;
-  return /^(bin|src|test)\/.*\.mjs$/.test(rel);
+  return /^(bin|src|test|smoke)\/.*\.mjs$/.test(rel);
 }
 
 let raw = '';

@@ -3,11 +3,16 @@
  * @module cli/wizard
  */
 
+import path from 'node:path';
 import { DIMENSION_KEYS } from '../catalog/dimensions.mjs';
 import { PROJECT_TYPE_META, normalizeProjectType } from '../catalog/project-types.mjs';
+import { MAX_MANIFEST_BYTES } from '../constants.mjs';
+import { assertSafeObject } from '../core/manifest.mjs';
 import { detectRepository, detectionToPartialConfig } from '../detect/index.mjs';
 import { applyProfileDefaults } from '../presets/builtin-profiles.mjs';
 import { listProfiles, loadProfile } from '../presets/profile-store.mjs';
+import { readFileNoFollow } from '../utils/fs-safe.mjs';
+import { parseJsonSafe } from '../utils/json.mjs';
 import { createPrompter, isInteractiveTty } from './prompt-primitives.mjs';
 import {
   promptAiAndModules,
@@ -58,46 +63,41 @@ function shouldRunWizard(command, parsed, io) {
   return !hasProjectType || Boolean(flags.detect);
 }
 
-function resolveBaselineLayer(projectType, profileObj, detectedPartial, flags) {
+function loadWizardFileConfig(flags) {
+  if (!flags?.config) return null;
+  const res = readFileNoFollow(path.resolve(flags.config), { maxBytes: MAX_MANIFEST_BYTES });
+  if (!res.exists) throw new Error(`config not found: ${flags.config}`);
+  return assertSafeObject(parseJsonSafe(res.content, 'config'), 'config');
+}
+
+function resolveBaselineLayer(projectType, profileObj, detectedPartial, fileConfig, flags) {
   const base = applyProfileDefaults(projectType, profileObj);
   const dimensions = { ...base.dimensions };
-  if (detectedPartial?.dimensions) {
+  for (const partial of [detectedPartial, fileConfig]) {
+    if (!partial?.dimensions) continue;
     for (const dim of DIMENSION_KEYS) {
-      if (detectedPartial.dimensions[dim] !== undefined) {
-        dimensions[dim] = detectedPartial.dimensions[dim];
-      }
+      if (partial.dimensions[dim] !== undefined) dimensions[dim] = partial.dimensions[dim];
     }
   }
   for (const dim of DIMENSION_KEYS) {
-    if (flags[dim] !== undefined) {
-      dimensions[dim] = flags[dim];
-    }
+    if (flags[dim] !== undefined) dimensions[dim] = flags[dim];
   }
-  if (flags.pm !== undefined) {
-    dimensions.packageManager = flags.pm;
-  }
+  if (flags.pm !== undefined) dimensions.packageManager = flags.pm;
 
   const optionalModules = {
     ...base.optionalModules,
     ...(detectedPartial?.optionalModules ?? {}),
+    ...(fileConfig?.optionalModules ?? {}),
   };
-  if (flags.experimental !== undefined) {
-    optionalModules.experimental = flags.experimental;
-  }
-  if (flags.figma !== undefined) {
-    optionalModules.figmaMcp = flags.figma;
-  }
-  if (flags.hooks !== undefined) {
-    optionalModules.hooks = flags.hooks;
-  }
-  if (flags.hono !== undefined) {
-    optionalModules.honoAdapter = flags.hono;
-  }
-  if (flags.noCi) {
-    optionalModules.ci = false;
-  }
+  if (flags.experimental !== undefined) optionalModules.experimental = flags.experimental;
+  if (flags.figma !== undefined) optionalModules.figmaMcp = flags.figma;
+  if (flags.hooks !== undefined) optionalModules.hooks = flags.hooks;
+  if (flags.hono !== undefined) optionalModules.honoAdapter = flags.hono;
+  if (flags.noCi) optionalModules.ci = false;
 
-  const clients = detectedPartial?.clients?.length ? detectedPartial.clients : base.clients;
+  const clients = fileConfig?.clients?.length
+    ? fileConfig.clients
+    : detectedPartial?.clients?.length ? detectedPartial.clients : base.clients;
   return { dimensions, optionalModules, clients };
 }
 
@@ -120,10 +120,14 @@ export async function runConditionalWizard({
     return buildNonInteractiveResult(parsed);
   }
 
+  const fileConfig = loadWizardFileConfig(flags);
   const prompter = createPrompter(io);
   try {
+    const mergedFlags = fileConfig?.projectType && !flags.projectType && !flags.template
+      ? { ...flags, projectType: fileConfig.projectType }
+      : flags;
     const targetArg = await promptProjectName(prompter, command, parsed.target);
-    const chosenType = await promptProjectType(prompter, flags);
+    const chosenType = await promptProjectType(prompter, mergedFlags);
 
     const { detectedReport, accepted, rejected } = await promptDetectConfirmation(prompter, {
       command,
@@ -139,11 +143,12 @@ export async function runConditionalWizard({
         ? detectedReport.projectType
         : chosenType;
 
+    const effectiveProfileFlags = fileConfig?.profile && !flags.profile ? { ...flags, profile: fileConfig.profile } : flags;
     const { profileName, profileObj, modeInput } = await promptProfileAndMode(prompter, {
       command,
       projectType: effectiveType,
       detectedAccepted: accepted,
-      flags,
+      flags: effectiveProfileFlags,
       listProfilesFn,
       loadProfileFn,
     });
@@ -151,7 +156,7 @@ export async function runConditionalWizard({
     const meta = PROJECT_TYPE_META[effectiveType];
     const hasUiBranch = effectiveType === 'existing-project' ? rejected : meta.hasUiBranch;
     const hasDataBranch = effectiveType === 'existing-project' ? rejected : meta.hasDataBranch;
-    const baseline = resolveBaselineLayer(effectiveType, profileObj, detectedPartial, flags);
+    const baseline = resolveBaselineLayer(effectiveType, profileObj, detectedPartial, fileConfig, flags);
 
     const { dimensions, customTechnologies, experimentalConfirmed } =
       await promptCustomizeDimensions(prompter, {

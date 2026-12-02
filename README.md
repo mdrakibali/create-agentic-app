@@ -1,73 +1,98 @@
-# create-agentic-app v0.2.0
+# create-agentic-app v0.3.0
 
-Local-first, dependency-free generator for four application presets and portable AI engineering instructions. Node.js 22+, npm. Private package by default; not published.
+Local-first, zero-runtime-dependency Node.js (`>=22`) ESM CLI for generating stack-configurable project architectures, optional starter apps, and tailored multi-client AI engineering configurations. Private package by default (`"private": true`); not published to npm.
 
-## Install locally
+## Install & Run Locally
 
-From the extracted package directory: `npm link` (or run `node bin/cli.mjs` directly). From the packaged tarball: `npm install -g ./create-agentic-app-0.2.0.tgz`. Global npm installation may need a user-owned prefix on Linux; never use sudo merely to install this CLI.
+From the repository directory:
 
 ```bash
+npm link
 create-agentic-app --help
-create-agentic-app shop --template frontend-web --figma --install --git
-create-agentic-app mobile --template frontend-mobile --install
-create-agentic-app api --template backend --install
-create-agentic-app full --template fullstack-web --hono --install
 ```
 
-`--hono` adds a sample Hono handler under the integrated Next.js API, not a second standalone service. Omit for pure Next.js Route Handlers. Generation is offline and `--install` is opt-in. npm downloads dependencies only when requested. `--git` initializes locally, never pushes.
+Or execute directly / from a local packed tarball (never use `sudo` to install globally):
 
 ```bash
-cd existing-project
-agentic init . --template frontend-web --figma --dry-run
-agentic init . --template frontend-web --figma
-agentic update . --dry-run
-agentic update .
-agentic doctor .
-agentic info .
-agentic check .
+node bin/cli.mjs --help
+npm install -g ./create-agentic-app-0.3.0.tgz
+agentic --help
 ```
 
-`init` adds AI files/docs only. It does NOT alter existing package scripts, application architecture or CI. Merge existing instructions manually where conflicts are reported (exit 2). `update` refreshes only managed AI files whose contents match the original hash, restores missing managed AI files, and retains modified files. Application files are never updated. Review via Git diff; do not run simultaneous generators in the same workspace. `doctor` checks manifest paths and missing files, not client connectivity or package compatibility. `check` executes the project's actual npm `check` script (inspect it first). `--clients antigravity,claude,codex,cursor` selects clients; all by default. `--no-ci` skips generated CI. `--dry-run` does not write or install. `--pm npm` is the only supported manager in v0.2.0.
+## Generation Modes & Project Types
 
-## Cursor support (v0.2.0)
+- **Modes (`--mode / -m`):**
+  - `architecture` *(default for `create`)*: directory layout, toolchain configs, `.env.example` / `.dev.vars.example`, minimal compilable shells, CI, and full AI setup without opinionated sample UI/business clutter.
+  - `starter` *(`--starter` or `--mode starter`)*: full runnable vertical slice (UI components, API routes, health checks, schema/auth stubs, tests).
+  - `ai-only` *(default for `init` and `existing-project`)*: AI rules, skills, subagents, orchestration docs, optional hooks/MCP only — zero application files modified or added.
+- **Canonical Project Types (`--project-type / -p`, or legacy `--template / -t`):**
+  - `web-frontend` *(aliases: `frontend-web`, `web`)*
+  - `mobile-frontend` *(aliases: `frontend-mobile`, `mobile`)*
+  - `dedicated-backend` *(aliases: `backend`, `api`)*
+  - `fullstack-web` *(aliases: `fullstack`)*
+  - `existing-project` *(alias: `existing`)*
+  - `custom-project` *(alias: `custom`)*
 
-New projects include Cursor by default. Use `--clients cursor` for Cursor-only configuration.
-For a project generated with v0.1.0, run `agentic update . --add-client cursor --dry-run` followed by `agentic update . --add-client cursor` to add the adapter without changing application files or removing existing clients. Existing edited files and pre-existing Cursor configurations are preserved and reported as conflicts; merge manually. Existing Figma opt-in is retained. The `.cursor/mcp.json` file is created only when Figma was enabled for a UI preset.
+## Quick Start Examples
 
-Cursor uses `.cursor/rules/engineering.mdc` (always applied), `.cursor/agents/*.md` (specialist roles), and the shared `.agents/skills/*/SKILL.md` directory (no extra skill copies needed). Open the repository in Cursor Agent mode, request concurrent native subagents for independent work, and verify actual session activity. Read-only reviewer metadata does not replace client permission checks. Optional Figma MCP requires account authorization in Settings > Tools & MCP. Hosted Cloud Agents have separate MCP configuration. Native Cursor hooks/plugins are not installed. Live Cursor execution has not been tested.
+```bash
+# Default architecture scaffold (non-interactive examples)
+create-agentic-app my-web -p web-frontend --profile personal --figma
+create-agentic-app my-api -p dedicated-backend --framework express --orm prisma --db-provider supabase
 
-## Architecture
+# Full runnable starter apps (opt-in install & local git init)
+create-agentic-app shop -p fullstack-web --hono --starter --figma --install --git
+create-agentic-app mobile-app -p mobile-frontend --profile personal --starter --experimental
 
-- `bin/cli.mjs`: argument parsing, dispatch, optional local installation.
-- `src/presets.mjs`: common and stack-specific rules, reusable skills and role definitions.
-- `src/ai.mjs`: client adapters (Antigravity Markdown rules/agents, Claude Markdown agents/skills, Codex TOML agents, Cursor MDC rules/Markdown agents and shared skills).
-- `src/apps.mjs`: common app configuration, lint/test/CI and Hono backend.
-- `src/web.mjs`, `src/mobile.mjs`, `src/auth.mjs`: stack-specific application templates.
-- `src/files.mjs`: non-destructive generation, hash-based update manifest.
-- `test/generator.test.mjs`: offline generator integration tests.
+# Neutral custom stack (no forced JS tooling or opinionated presets)
+create-agentic-app ml-svc -p custom-project --language python --runtime custom --framework custom --pm none --testing pytest --custom-tech "FastAPI:framework,Polars:data"
 
-AI clients run agents, not this CLI. Default chat session acts as orchestrator. No global config, credentials, auto-approval, hooks, remote deploy or migrations are installed. Project MCP is opt-in and requires authorization. Skills are generated from one source; Claude has a separate copy for discovery. Restart clients if discovery requires it. Rules are also in root AGENTS.md; Claude imports that via CLAUDE.md. Client-native permissions and version differences remain relevant.
+# Existing repositories (read-only detect + non-destructive ai-only init)
+cd existing-project
+agentic detect . --pretty
+agentic init . --detect --dry-run
+agentic init . --detect
+```
 
-## Validation status
+In a TTY shell, running `create` or `init` without complete flags opens the conditional interactive wizard (skipping UI branches on backend and skipping DB/auth branches on pure frontends). Non-TTY invocations require flags or `--yes`. `--install` and `--git` are strictly opt-in (`No` by default) and never push or run migrations automatically.
 
-Generator tested with Node 22.16.0, npm 10.9.2. `npm test` exercises all presets, preservation of existing/modified files, updates, dry runs, symlink rejection and client filtering. Registry access was unavailable (EAI_AGAIN), so application installs, builds, native devices, AI client discovery, live MCP/OAuth, auth flows, DB migrations and deployment were not tested. Application version ranges are starting constraints, not a tested lockfile; mobile uses an exact documented NativeWind RC engine pair plus native package tags that need Expo compatibility checking. Run dependency installation and checks locally; commit the resolved lockfile and do not deploy if checks fail. Generated tests are starter smoke tests, not complete product coverage. Web has a local starter button and shadcn registry config, not the complete shadcn catalog. Better Auth includes a basic server handler and schema, not UI or a hardened production auth flow. Optional integrations like payments, Redis, queues, R2, Supabase, hooks, plugins and additional commands are not implemented in this release.
+## 15 Dynamic Dimensions & Profiles
 
-## References checked (2026-12-01)
+- **Dimensions:** `--language`/`--lang`, `--runtime`, `--framework`, `--architecture`/`--arch`, `--styling`, `--ui`, `--state`, `--server-state`, `--database`/`--db`, `--db-provider`, `--orm`, `--auth`, `--testing`, `--deployment`/`--deploy`, `--pm`.
+- **Profiles (`agentic profile <list|show|save|delete|validate>`):**
+  - Built-in `personal` (Next.js + Tailwind v4 + shadcn/ui + Zustand, Expo SDK 57 + NativeWind v5 RC, Workers + Hono + Neon + Drizzle + Better Auth) and `minimal` (neutral defaults) are read-only and never block user-chosen stacks.
+  - Saved user profiles live under `$XDG_CONFIG_HOME/create-agentic-app/profiles/` (or `%APPDATA%` on Windows). Pass `--profile <name>` or `--config <file.json>`.
+- **Support Tiers:** Verified stacks pass offline compatibility checks cleanly; experimental stacks (e.g., `nativewind-v5`, `unistyles-v3`, `drizzle-rc`, `authjs`, `bun`, `deno`, `vitest-expo`) require explicit `--experimental`. Generic/custom options emit non-fabricated checklist guidance (`docs/custom-stack.md`).
 
-- https://cursor.com/docs/rules
-- https://cursor.com/docs/skills
-- https://cursor.com/docs/subagents
-- https://cursor.com/docs/mcp
-- https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/
+## Supported AI Clients & Lifecycle Commands
 
-- https://antigravity.google/docs/customization-discovery/
-- https://antigravity.google/docs/subagents
-- https://code.claude.com/docs/en/overview
-- https://claude.com/resources/articles/subagents-in-claude-code
-- https://learn.chatgpt.com/docs/agent-configuration/subagents
-- https://www.nativewind.dev/v5/getting-started/installation
-- https://developers.cloudflare.com/workers/framework-guides/web-apps/nextjs/
-- https://opennext.js.org/cloudflare/get-started
-- https://better-auth.com/docs/installation
+Default targets all 4 clients (`--clients antigravity,claude,codex,cursor`):
 
-See GUIDE.bn.md for Bangla usage and release checklist.
+- **Google Antigravity:** `AGENTS.md`, `.agents/rules/*.md`, shared `.agents/skills/*/SKILL.md`, `.agents/agents/*.md` (`run_command` omitted + `commandExecutionPolicy: off` on read-only auditors), optional `.agents/mcp_config.json` (`url`, UI + `--figma`), opt-in `.agents/hooks.json` (`--hooks`).
+- **Claude Code:** `CLAUDE.md` (`@AGENTS.md` import), `.claude/rules/*.md` (`paths:`), `.claude/skills/*/SKILL.md` (`allowed-tools`/`context: fork` on audit skills), `.claude/agents/*.md`, optional `.mcp.json` (`type: "http"`), opt-in `.claude/settings.json`.
+- **OpenAI Codex:** `AGENTS.md`, shared `.agents/skills/`, `.codex/config.toml` (baseline + `[features]`), `.codex/agents/*.toml` (`[features] shell_tool = false` on read-only roles), opt-in `.codex/hooks.json`.
+- **Cursor:** `AGENTS.md`, `.cursorignore`, `.cursor/rules/*.mdc` (`alwaysApply: false` + `globs:` / descriptions), shared `.agents/skills/`, `.cursor/agents/*.md` (`readonly: true`), optional `.cursor/mcp.json`, opt-in `.cursor/hooks.json` + `.cursor/worktrees.json`.
+
+**Lifecycle & Safety:**
+- `agentic update [dir] [--add-client <list>] [--force --backup] [--dry-run]`: updates only unmodified managed AI/doc hashes in `.agentic/manifest.json` (`schemaVersion: 2`), auto-migrating legacy `v0.1.0`/`v0.2.0` manifests cleanly without overwriting or deleting user-owned application files (exit `2` on conflicts).
+- `agentic doctor [dir] [--json]`: checks manifest integrity, missing/modified managed AI files, symlink hazards, and instruction byte budgets cleanly without failing on user app edits.
+- `agentic check [dir] [--pm npm|pnpm|yarn|bun]` & `agentic info [dir]`: prints target trust notice before running `scripts.check`, or outputs recorded manifest metadata.
+
+## Package Architecture
+
+- `bin/cli.mjs` (`0755` executable wrapper) -> `src/cli/` (`router.mjs`, `parser.mjs`, `validate.mjs`, `wizard.mjs`, `commands/*.mjs`)
+- `src/constants.mjs`, `src/utils/{exec,fs-safe,json,text}.mjs` (`safePath`, `O_NOFOLLOW`, atomic writes, allowlisted `execCommand`)
+- `src/catalog/{clients,dimensions,project-types,versions}.mjs` (centralized zero-`'latest'` pins & dimension metadata)
+- `src/presets/{builtin-profiles,profile-store}.mjs` & `src/core/{schema,compat,manifest,engine}.mjs`
+- `src/detect/{index,package-json,repo-signals}.mjs` (read-only stack detector)
+- `src/packs/` (18-category composable stack packs, rules, skills, roles, docs, sanitized generic builder, IR compiler)
+- `src/adapters/{shared,antigravity,claude,codex,cursor,index}.mjs`
+- `src/scaffolds/` (mode-gated generators; never reads root repo dotfiles)
+- `test/` (`node:test` modular unit, wizard, lifecycle, negative-security, and generated-artifacts suites) & `smoke/online-smoke.mjs` (opt-in `RUN_ONLINE_SMOKE=1 npm run test:smoke`)
+
+## Validation Status
+
+- Offline verification under Node.js `v24.18.0`: `npm run check` passes all recursive `.mjs` syntax checks (`bin/`, `src/`, `test/`, `smoke/`) and `67/67` offline tests (`0` failed, `0` skipped), enforcing `<= 250` physical lines per module, JSON/JSONC/TOML/YAML/syntax validity, symlink/traversal defenses, and zero secrets/maintainer leaks (`node smoke/online-smoke.mjs` skips cleanly unless `RUN_ONLINE_SMOKE=1`).
+- Live registry `npm install`, target project builds (`next build`, `wrangler`), `expo install --check`, device runs, DB migrations, and live AI IDE discovery require running `RUN_ONLINE_SMOKE=1 npm run test:smoke` in an online environment.
+
+See [GUIDE.bn.md](GUIDE.bn.md) for Bangla instructions and [CHANGELOG.md](CHANGELOG.md) for release notes.

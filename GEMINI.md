@@ -10,7 +10,7 @@ This file supplements `AGENTS.md` (which Antigravity loads cumulatively) with An
   - Use `Workspace: "inherit"` for read-only auditors/researchers; use `Workspace: "branch"` or `"share"` when multiple writers edit files in parallel.
   - Communicate follow-ups with `send_message`; inspect active workers with `manage_subagents`.
 - **Wide parallel fan-outs:** Use `/swarm` (shared board with `@verifier` and `@monitor`) or `run_workflow` only when explicitly invoked or when orchestrating many independent slices/pipelines.
-- **Verification before completion:** Always run `npm run check` and `node --check bin/cli.mjs src/*.mjs test/*.mjs` directly after edits and report verbatim results.
+- **Verification before completion:** Always run `npm run check` and recursive `.mjs` syntax checks directly after edits and report verbatim results.
 
 ## Antigravity Customization Notes
 

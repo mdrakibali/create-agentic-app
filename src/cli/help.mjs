@@ -76,7 +76,7 @@ export function formatHelpText(version = VERSION) {
     '  --force                  Overwrite conflicting files (backs up by default)',
     '  --backup                 Keep timestamped backups under .agentic/backups/ on --force',
     '  --json                   Output machine-readable JSON',
-    '  --pretty                 Pretty-print JSON output',
+    '  --pretty                 Pretty-print summary text or JSON output',
     '  --quiet, -q              Suppress non-error stdout messages',
     '  --help, -h               Show this help text',
     '  --version, -v            Show CLI version',

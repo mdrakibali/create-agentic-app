@@ -150,3 +150,37 @@ Although V8 reports `99.69%` line coverage across `bin/` + `src/`, **`bin/cli.mj
 - **Local / tarball distribution (`npm link`, `npm install -g ./create-agentic-app-0.2.0.tgz`):** Ready (`14/14` offline tests pass, zero dependencies, `0755` binary mode preserved).
 - **Public npm publication:** **Blocked / Not Ready** due to intentional `"private": true`, `"license": "UNLICENSED"`, missing `LICENSE`, `repository`, `author`, `keywords`, `bugs`, `homepage`, `CHANGELOG.md`, `"test"` included in `"files"`, low CLI branch coverage (`20.00%`), unverified generated-app installs/builds, and generic `agentic` binary collision risk.
 
+---
+
+## 4. `v0.3.0` Modular Verification Results (`2026-12-02`)
+
+Recorded after Wave 4 & Wave 5 remediation on `create-agentic-app@0.3.0` (`"private": true`, `"license": "UNLICENSED"`, zero runtime dependencies) under Node.js `v24.18.0` and npm `11.16.0`:
+
+### `npm run check` (Exit code: `0`)
+- Recursive `.mjs` syntax check across `bin/`, `src/`, `test/`, and `smoke/`: **Exit `0`**.
+- `node --test test/*.test.mjs`: **`67` tests, `67` passed, `0` failed, `0` skipped, `0` todo**.
+- Includes repository integrity gate enforcing `<= 250` physical lines per module, multi-line formatting, zero secrets, and zero root maintainer imports/reads inside `bin/` or `src/`.
+
+### `node --test --experimental-test-coverage test/*.test.mjs` (Exit code: `0`)
+- Aggregate (`bin/` + `src/`): **`96.63%` line | `79.96%` branch | `96.05%` functions**.
+  - `src/cli/parser.mjs`: `100.00%` line / `100.00%` branch / `100.00%` funcs
+  - `src/cli/help.mjs`: `100.00%` line / `100.00%` branch / `100.00%` funcs
+  - `src/cli/validate.mjs`: `95.91%` line / `93.02%` branch / `87.50%` funcs
+  - `src/cli/router.mjs`: `97.59%` line / `92.31%` branch / `50.00%` funcs
+  - `src/core/compat.mjs`: `100.00%` line / `95.31%` branch / `100.00%` funcs
+  - `src/core/schema.mjs`: `95.56%` line / `90.38%` branch / `100.00%` funcs
+  - `src/utils/fs-safe.mjs`: `92.15%` line / `89.55%` branch / `100.00%` funcs
+  - `src/presets/profile-store.mjs`: `100.00%` line / `82.28%` branch / `92.86%` funcs
+  - Note: Remaining uncovered V8 branches are primarily defensive nullish/optional-chaining fallbacks (`?.`, `?? {}`) and Windows-only runtime branches verified structurally via injected `platform: 'win32'` tests.
+
+### `npm pack --dry-run` & `npm audit` & Smoke Check
+- `npm pack --dry-run` (Exit code: `0`): `create-agentic-app-0.3.0.tgz`, **`96` files**, **`175.7 kB` packed**, **`645.3 kB` unpacked** (zero maintainer dotfiles, `docs/`, or `smoke/` files included).
+- `npm audit` (Exit code: `0`): **`found 0 vulnerabilities`**.
+- `ls -la bin/cli.mjs`: `-rwxr-xr-x` (`0755`), `node bin/cli.mjs --version` -> `0.3.0`.
+- `node smoke/online-smoke.mjs` (Exit code: `0`): skips cleanly unless `RUN_ONLINE_SMOKE=1`.
+
+### Remaining Online / Pre-Publish Scope
+- Offline gates do **not** run live registry `npm install`, target Next.js/Expo/Wrangler/Drizzle compilation, native device builds, or live AI client runtime discovery (`RUN_ONLINE_SMOKE=1 npm run test:smoke` is deferred to M2/online environments).
+- Public `v1.0.0` release blockers remain governed by `docs/RELEASE-PLAN.md` (`"private": true` retained).
+
+

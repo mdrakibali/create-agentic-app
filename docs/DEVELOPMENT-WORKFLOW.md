@@ -8,8 +8,8 @@ This document explains how the root-level AI engineering environment is structur
 
 | Zone | Paths | Purpose | Shipped in `npm pack`? |
 | --- | --- | --- | --- |
-| **Maintainer AI Dev Environment** | `AGENTS.md`, `GEMINI.md`, `CLAUDE.md`, `.agents/`, `.claude/`, `.codex/`, `.cursor/`, `.mcp.example.json`, `.cursorignore`, `.gitignore`, `docs/*.md` | Rules, skills, specialists, hooks, optional MCP templates, and audit docs used by contributors developing `create-agentic-app` | **No** (excluded by `package.json` `"files"`) |
-| **CLI Product & End-User Templates** | `bin/cli.mjs`, `src/*.mjs`, `test/*.mjs`, `README.md`, `GUIDE.bn.md`, `package.json` | Distributed CLI package and self-contained project/AI template generators | **Yes** |
+| **Maintainer AI Dev Environment** | `AGENTS.md`, `GEMINI.md`, `CLAUDE.md`, `.agents/`, `.claude/`, `.codex/`, `.cursor/`, `.mcp.example.json`, `.cursorignore`, `.gitignore`, `smoke/`, `docs/*.md` | Rules, skills, specialists, hooks, optional MCP templates, online smoke runner, and audit docs used by contributors developing `create-agentic-app` | **No** (excluded by `package.json` `"files"`) |
+| **CLI Product & End-User Templates** | `bin/`, `src/`, `test/`, `README.md`, `GUIDE.bn.md`, `CHANGELOG.md`, `package.json` | Distributed CLI package and self-contained project/AI template generators | **Yes** |
 
 **Hard boundary rules:**
 - `bin/` and `src/` **never** read, import, copy, or reference root `.agents/`, `.claude/`, `.codex/`, `.cursor/`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, or `docs/*.md`.
@@ -61,7 +61,7 @@ This document explains how the root-level AI engineering environment is structur
 
 ### Domain Rules (Loaded Progressively, Zero `AGENTS.md` Duplication)
 - `cli-architecture`: `bin/**/*.mjs`, `src/**/*.mjs`, `package.json` — 250-line ceiling without line packing, modular ESM, centralized helpers, upfront validation.
-- `filesystem-security`: `src/files.mjs`, `bin/**/*.mjs`, `src/**/*.mjs` — traversal, Windows separators, dangling symlinks, `O_NOFOLLOW`, manifest safety, consent gates.
+- `filesystem-security`: `src/utils/fs-safe.mjs`, `src/core/*.mjs`, `bin/**/*.mjs`, `src/**/*.mjs` — traversal, Windows separators, dangling symlinks, `O_NOFOLLOW`, manifest safety, consent gates.
 - `template-isolation`: `src/**/*.mjs`, `bin/**/*.mjs`, `test/**/*.mjs` — strict isolation from root maintainer configs and `os.tmpdir()` test sandboxes.
 - `testing-and-release`: `test/**/*.mjs`, `package.json`, `README.md`, `GUIDE.bn.md`, `docs/**/*.md` — honest reporting, no weakened tests, coverage, `npm pack` checks.
 - `multi-agent-orchestration`: Antigravity `model_decision` & Cursor `Apply Intelligently` guidance (plus Codex `.codex/rules/cli-safety.rules` Starlark command policy).
@@ -105,7 +105,7 @@ Shared in `.agents/skills/<name>/SKILL.md` (Antigravity, Codex, Cursor) and mirr
    - **Claude Code:** Launch concurrent `Agent` calls in one turn (`isolation: "worktree"` for concurrent writers).
    - **Codex:** Mark the repo trusted (`~/.codex/config.toml`) and launch concurrent subagents (`codex --worktree` or `/worktree` when isolating edits).
    - **Cursor:** Launch parallel native subagents (or `/best-of-n` / worktrees configured in `.cursor/worktrees.json`).
-3. **Independent Verification Gate:** After integrating worker branches/diffs, run read-only `code-reviewer`, read-only `security-auditor`, and `qa-engineer` (`node --check bin/cli.mjs src/*.mjs test/*.mjs`, `npm run check`, `node --test --experimental-test-coverage`, `npm pack --dry-run`) before completing.
+3. **Independent Verification Gate:** After integrating worker branches/diffs, run read-only `code-reviewer`, read-only `security-auditor`, and `qa-engineer` (`npm run check`, `npm run test:coverage`, `npm pack --dry-run`) before completing.
 
 ---
 

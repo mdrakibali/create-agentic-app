@@ -66,9 +66,10 @@ function addReactStarterSlices(files, d, isTs, isNext, isVite) {
   const clsExpr = usesCn
     ? "cn('rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50', className)"
     : 'className';
+  const cnImport = isTs ? '@/lib/utils' : '../../lib/utils.mjs';
   files[`src/components/ui/button.${jsxExt}`] = [
     ...(isTs ? ["import type { ComponentProps } from 'react';"] : []),
-    ...(usesCn ? ["import { cn } from '@/lib/utils';"] : []),
+    ...(usesCn ? [`import { cn } from '${cnImport}';`] : []),
     '',
     `export function Button({ className, ...props }${isTs ? ": ComponentProps<'button'>" : ''}) {`,
     `  return <button type="button" className={${clsExpr}} {...props} />;`,
@@ -81,7 +82,7 @@ function addReactStarterSlices(files, d, isTs, isNext, isVite) {
       files['src/types/ui.ts'] =
         'export interface UiState {\n  menuOpen: boolean;\n  setMenuOpen: (open: boolean) => void;\n}\n';
     }
-    files[`src/stores/ui-store.${isTs ? 'ts' : 'js'}`] =
+    files[`src/stores/ui-store.${isTs ? 'ts' : 'mjs'}`] =
       `import { create } from 'zustand';\n${isTs ? "import type { UiState } from '../types/ui';\n\n" : ''}export const useUiStore = create${isTs ? '<UiState>' : ''}((set) => ({\n  menuOpen: false,\n  setMenuOpen: (menuOpen) => set({ menuOpen }),\n}));\n`;
   }
 
@@ -92,16 +93,18 @@ function addReactStarterSlices(files, d, isTs, isNext, isVite) {
 
   const starterBody =
     '    <main className="mx-auto max-w-xl space-y-4 p-6">\n      <h1 className="text-3xl font-semibold">Agentic starter</h1>\n      <p>Replace this screen with approved requirements.</p>\n      <Button>Starter button</Button>\n    </main>';
+  const btnImport = isTs ? '@/components/ui/button' : '../components/ui/button.jsx';
+  const queryImport = isTs ? '@/providers/query-provider' : '../providers/query-provider.jsx';
   if (isNext) {
     if (d.serverState === 'tanstack-query') {
       files[`src/app/layout.${jsxExt}`] =
-        `${isTs ? "import type { ReactNode } from 'react';\n" : ''}import './globals.css';\nimport { QueryProvider } from '@/providers/query-provider';\n\nexport default function RootLayout({ children }${isTs ? ': { children: ReactNode }' : ''}) {\n  return (\n    <html lang="en">\n      <body>\n        <QueryProvider>{children}</QueryProvider>\n      </body>\n    </html>\n  );\n}\n`;
+        `${isTs ? "import type { ReactNode } from 'react';\n" : ''}import './globals.css';\nimport { QueryProvider } from '${queryImport}';\n\nexport default function RootLayout({ children }${isTs ? ': { children: ReactNode }' : ''}) {\n  return (\n    <html lang="en">\n      <body>\n        <QueryProvider>{children}</QueryProvider>\n      </body>\n    </html>\n  );\n}\n`;
     }
     files[`src/app/page.${jsxExt}`] =
-      `import { Button } from '@/components/ui/button';\n\nexport default function HomePage() {\n  return (\n${starterBody}\n  );\n}\n`;
+      `import { Button } from '${btnImport}';\n\nexport default function HomePage() {\n  return (\n${starterBody}\n  );\n}\n`;
   } else if (isVite) {
     files[`src/app/App.${jsxExt}`] =
-      `import { Button } from '@/components/ui/button';\n\nexport function App() {\n  return (\n${starterBody}\n  );\n}\n`;
+      `import { Button } from '${btnImport}';\n\nexport function App() {\n  return (\n${starterBody}\n  );\n}\n`;
     if (d.serverState === 'tanstack-query') {
       const cssImport = d.styling === 'tailwind-v4' ? './styles/globals.css' : './styles/tokens.css';
       files[`src/main.${jsxExt}`] =

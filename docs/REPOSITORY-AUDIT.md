@@ -116,3 +116,14 @@ Audited on `2026-12-01` against `bin/cli.mjs`, `src/*.mjs`, `test/generator.test
 3. **Fix template & adapter defects:** Preserve `NEXT_PUBLIC_API_BASE_URL` in `fullstack-web`, pin `mobile.mjs` `'latest'` ranges, align `vitest.config.ts` / `--hono` / `globals.css` / `backend` `tsconfig.json`, and update `src/ai.mjs` to use verified read-only constraints (`omit run_command` in Antigravity, `features.shell_tool = false` in Codex) and avoid always-on rule duplication.
 4. **Expand automated tests & coverage:** Add unit and CLI tests covering `bin/cli.mjs` uncovered branches (`20.00%` -> high branch coverage), security vectors, `action: 'update'`, v0.1 manifest fallback, and interactive wizard flows.
 
+---
+
+## 8. v0.3.0 Remediation Status (`2026-12-02`)
+
+The `v0.2.0` baseline sections above remain preserved for historical audit traceability. In **`v0.3.0`**:
+- **Resolved:** All 7 monolithic `src/*.mjs` files and single-file `test/generator.test.mjs` were retired; `bin/cli.mjs` + all modules under `src/`, `test/`, and `smoke/` use multi-line formatting within `<= 250` physical lines.
+- **Resolved:** CLI parser/UX bugs (silent `--agents-only` override, early-return missing flag validation, comma trimming, `architecture` default mode, conditional TTY wizard), manifest `managed` vs `scaffolded` split + `v0.1.0`/`v0.2.0` migration, and opt-in consent gates.
+- **Resolved:** All template & adapter defects (`.env.example` overwrite, Expo SDK 57 pins with zero `'latest'`, Vitest JSX/`jsdom`/`@/`, Next 16 ESLint, Hono HTTP verbs + `next start` fallback, Antigravity `commandExecutionPolicy: off` without `run_command`, Codex `[features] shell_tool = false`, Claude `@AGENTS.md`/`paths:`/`allowed-tools`, Cursor `alwaysApply: false`/`readonly: true`/`.cursorignore`).
+- **Resolved:** All security findings (`safePath` backslash/root/Windows device/parent symlink checks, `O_NOFOLLOW`/atomic rename, dangling symlink detection, Windows `.cmd`/`npm_execpath` resolution, and Better Auth secret validation).
+
+

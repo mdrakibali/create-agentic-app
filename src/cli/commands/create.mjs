@@ -168,6 +168,8 @@ export function runCreateCommand({ parsed, wizardResult = {}, io = {} }) {
     appFiles,
     aiFiles,
     dry: Boolean(flags.dryRun),
+    force: Boolean(flags.force),
+    backup: flags.backup !== false,
     buildManifest: ({ managed, scaffolded }) =>
       buildManifestV2({ command: 'create', config, managed, scaffolded }),
   });

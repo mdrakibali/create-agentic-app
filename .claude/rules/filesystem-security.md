@@ -1,6 +1,8 @@
 ---
 paths:
-  - "src/files.mjs"
+  - "src/utils/fs-safe.mjs"
+  - "src/utils/exec.mjs"
+  - "src/core/**/*.mjs"
   - "bin/**/*.mjs"
   - "src/**/*.mjs"
 ---

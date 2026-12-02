@@ -26,18 +26,26 @@ export function createEnvRegistry() {
 
   function add(raw) {
     const spec = typeof raw === 'string' ? { name: raw } : raw;
-    if (!spec || typeof spec.name !== 'string' || !SAFE_ENV_NAME_RE.test(spec.name)) {
+    const rawName = spec?.name ?? spec?.key;
+    if (!spec || typeof rawName !== 'string' || !SAFE_ENV_NAME_RE.test(rawName)) {
       return;
     }
-    const existing = map.get(spec.name);
-    const isSecret = Boolean(spec.secret || existing?.secret);
+    const existing = map.get(rawName);
+    const looksSecret = /SECRET|TOKEN|KEY|PASSWORD/i.test(rawName);
+    const isSecret = Boolean(spec.secret || existing?.secret || looksSecret);
+    const rawVal = spec.exampleValue ?? spec.defaultValue;
+    const cleanVal =
+      typeof rawVal === 'string' && rawVal.includes('{{') ? undefined : rawVal;
     const exampleValue = isSecret
       ? ''
-      : (spec.exampleValue ?? existing?.exampleValue ?? '');
-    map.set(spec.name, {
-      name: spec.name,
+      : (existing?.exampleValue || cleanVal || '');
+    const inferredScope = /^(NEXT_PUBLIC_|EXPO_PUBLIC_|VITE_)/.test(rawName)
+      ? 'client'
+      : 'server';
+    map.set(rawName, {
+      name: rawName,
       exampleValue: String(exampleValue),
-      scope: spec.scope ?? existing?.scope ?? 'server',
+      scope: spec.scope ?? existing?.scope ?? inferredScope,
       secret: isSecret,
       comment: spec.comment ?? existing?.comment ?? '',
     });
@@ -100,6 +108,10 @@ function addDatabaseEnv(registry, config) {
   }
   if (d.databaseProvider === 'local-sqlite') {
     registry.add({ name: 'DATABASE_URL', exampleValue: 'file:./dev.db', scope: 'server' });
+    return;
+  }
+  if (d.database === 'mongodb') {
+    registry.add({ name: 'MONGODB_URI', scope: 'server' });
     return;
   }
   registry.add({ name: 'DATABASE_URL', scope: 'server' });
@@ -180,7 +192,16 @@ export function collectEnvSpecs(config, extraSpecs = []) {
     registry.add({ name: 'PORT', exampleValue: '3000', scope: 'server' });
   }
   if (Array.isArray(extraSpecs)) {
-    registry.addMany(extraSpecs);
+    const fw = d.framework;
+    const prefix = fw === 'expo' ? 'EXPO_PUBLIC_' : fw === 'react-vite' ? 'VITE_' : 'NEXT_PUBLIC_';
+    const mapped = extraSpecs.map((item) => {
+      const k = item?.name ?? item?.key;
+      if (typeof k === 'string' && k.startsWith('NEXT_PUBLIC_') && prefix !== 'NEXT_PUBLIC_') {
+        return { ...item, name: k.replace(/^NEXT_PUBLIC_/, prefix), key: undefined };
+      }
+      return item;
+    });
+    registry.addMany(mapped);
   }
   return registry;
 }

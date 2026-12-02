@@ -91,6 +91,7 @@ function addSharedBackendLayers(files, config, isCf) {
         '  DATABASE_URL?: string;',
         '  BETTER_AUTH_SECRET?: string;',
         '  BETTER_AUTH_URL?: string;',
+        ...(d.databaseProvider === 'cloudflare-d1' ? ['  DB?: D1Database;'] : []),
         '}',
         '',
         'export function getEnv(bindings?: Partial<AppEnv>): AppEnv {',
@@ -100,11 +101,12 @@ function addSharedBackendLayers(files, config, isCf) {
         '    DATABASE_URL: bindings?.DATABASE_URL ?? process.env.DATABASE_URL,',
         '    BETTER_AUTH_SECRET: bindings?.BETTER_AUTH_SECRET ?? process.env.BETTER_AUTH_SECRET,',
         '    BETTER_AUTH_URL: bindings?.BETTER_AUTH_URL ?? process.env.BETTER_AUTH_URL,',
+        ...(d.databaseProvider === 'cloudflare-d1' ? ['    DB: bindings?.DB,'] : []),
         '  };',
         '}',
         '',
       ].join('\n')
-    : "export function getEnv(bindings = {}) {\n  return {\n    PORT: bindings.PORT ?? process.env.PORT,\n    CORS_ORIGIN: bindings.CORS_ORIGIN ?? process.env.CORS_ORIGIN,\n  };\n}\n";
+    : "export function getEnv(bindings = {}) {\n  return {\n    PORT: bindings.PORT ?? process.env.PORT,\n    CORS_ORIGIN: bindings.CORS_ORIGIN ?? process.env.CORS_ORIGIN,\n    DATABASE_URL: bindings.DATABASE_URL ?? process.env.DATABASE_URL,\n    BETTER_AUTH_SECRET: bindings.BETTER_AUTH_SECRET ?? process.env.BETTER_AUTH_SECRET,\n    BETTER_AUTH_URL: bindings.BETTER_AUTH_URL ?? process.env.BETTER_AUTH_URL,\n    DB: bindings.DB,\n  };\n}\n";
 
   if (isTs) {
     files['src/types/health.ts'] =
@@ -143,18 +145,19 @@ export function applyBackendScaffold(files, pkg, config) {
     addExpressOrNeutralLayers(files, config, d.framework === 'express', isStarter);
   }
 
+  const modSuffix = isTs ? '' : '.mjs';
   if (d.testing === 'node-test') {
     files['tests/smoke.test.mjs'] =
       "import { describe, it } from 'node:test';\nimport assert from 'node:assert/strict';\n\ndescribe('backend smoke', () => {\n  it('verifies baseline assertion', () => {\n    assert.equal('ok'.trim().length > 0, true);\n  });\n});\n";
   } else if (d.testing !== 'none') {
     files[`tests/smoke.test.${ext}`] =
-      "import { describe, it, expect } from 'vitest';\nimport { isNonEmpty } from '../src/utils/is-non-empty';\n\ndescribe('smoke utility', () => {\n  it('rejects whitespace', () => {\n    expect(isNonEmpty('   ')).toBe(false);\n  });\n  it('accepts non-empty strings', () => {\n    expect(isNonEmpty('ok')).toBe(true);\n  });\n});\n";
+      `import { describe, it, expect } from 'vitest';\nimport { isNonEmpty } from '../src/utils/is-non-empty${modSuffix}';\n\ndescribe('smoke utility', () => {\n  it('rejects whitespace', () => {\n    expect(isNonEmpty('   ')).toBe(false);\n  });\n  it('accepts non-empty strings', () => {\n    expect(isNonEmpty('ok')).toBe(true);\n  });\n});\n`;
   }
 
   if (isStarter && d.framework === 'hono' && d.testing !== 'none' && d.testing !== 'node-test') {
-    files['tests/health.test.ts'] = [
+    files[`tests/health.test.${ext}`] = [
       "import { describe, it, expect } from 'vitest';",
-      "import app from '../src/app';",
+      `import app from '../src/app${modSuffix}';`,
       '',
       "describe('health and CORS preflight', () => {",
       "  it('returns ok on GET /health', async () => {",
@@ -175,24 +178,24 @@ export function applyBackendScaffold(files, pkg, config) {
     d.testing !== 'none' &&
     d.testing !== 'node-test'
   ) {
-    files['tests/health.test.ts'] = [
+    files[`tests/health.test.${ext}`] = [
       "import { createServer } from 'node:http';",
       "import { describe, it, expect } from 'vitest';",
-      "import app from '../src/app';",
+      `import app from '../src/app${modSuffix}';`,
       '',
       "describe('express health and CORS preflight', () => {",
       "  it('returns ok on GET /health and 204 on OPTIONS', async () => {",
       '    const server = createServer(app);',
-      '    await new Promise<void>((resolve) => server.listen(0, resolve));',
+      `    await new Promise${isTs ? '<void>' : ''}((resolve) => server.listen(0, () => resolve()));`,
       '    try {',
-      '      const addr = server.address() as { port: number };',
+      `      const addr = server.address()${isTs ? ' as { port: number }' : ''};`,
       '      const res = await fetch(`http://127.0.0.1:${addr.port}/health`);',
       '      expect(res.status).toBe(200);',
       "      expect(await res.json()).toMatchObject({ status: 'ok' });",
-      '      const pre = await fetch(`http://127.0.0.1:${addr.port}/health`, { method: \'OPTIONS\' });',
+      "      const pre = await fetch(`http://127.0.0.1:${addr.port}/health`, { method: 'OPTIONS' });",
       '      expect(pre.status).toBe(204);',
       '    } finally {',
-      '      await new Promise<void>((resolve) => server.close(() => resolve()));',
+      `      await new Promise${isTs ? '<void>' : ''}((resolve) => server.close(() => resolve()));`,
       '    }',
       '  });',
       '});',

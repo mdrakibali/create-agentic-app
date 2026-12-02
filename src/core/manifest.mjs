@@ -23,21 +23,27 @@ export function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+function inspectSafeValue(value, label, seen) {
+  if (isPlainObject(value)) {
+    if (seen.has(value)) return;
+    seen.add(value);
+    for (const key of Object.getOwnPropertyNames(value)) {
+      if (PROTO_POLLUTION_KEYS.has(key)) throw new Error(`Forbidden key "${key}" in ${label}.`);
+      inspectSafeValue(value[key], `${label}.${key}`, seen);
+    }
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i += 1) {
+      inspectSafeValue(value[i], `${label}[${i}]`, seen);
+    }
+  }
+}
+
 /** Recursively rejects prototype-pollution keys across parsed JSON objects. */
 export function assertSafeObject(value, label = 'object', seen = new Set()) {
   if (!isPlainObject(value)) throw new Error(`Invalid ${label}: expected plain object.`);
-  if (seen.has(value)) return value;
-  seen.add(value);
-  for (const key of Object.getOwnPropertyNames(value)) {
-    if (PROTO_POLLUTION_KEYS.has(key)) throw new Error(`Forbidden key "${key}" in ${label}.`);
-    const child = value[key];
-    if (isPlainObject(child)) assertSafeObject(child, `${label}.${key}`, seen);
-    if (Array.isArray(child)) {
-      for (let i = 0; i < child.length; i += 1) {
-        if (isPlainObject(child[i])) assertSafeObject(child[i], `${label}.${key}[${i}]`, seen);
-      }
-    }
-  }
+  inspectSafeValue(value, label, seen);
   return value;
 }
 
@@ -174,7 +180,7 @@ export function readManifest(root) {
   const resolvedRoot = path.resolve(root);
   const res = readFileNoFollow(safePath(resolvedRoot, MANIFEST_PATH), { maxBytes: MAX_MANIFEST_BYTES });
   if (!res.exists) return { exists: false, manifest: null };
-  return { exists: true, manifest: validateManifest(parseJsonSafe(res.content, MANIFEST_PATH), resolvedRoot) };
+  return { exists: true, manifest: validateManifest(parseJsonSafe(res.content, MANIFEST_PATH), null) };
 }
 
 /** Partitions legacy v1 manifest managed entries so non-AI paths move to scaffolded in memory. */

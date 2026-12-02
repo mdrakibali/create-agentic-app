@@ -126,7 +126,7 @@ export function validateTargetRoot(dir, command) {
     throw new Error('Target is not empty. Use agentic init for existing projects.');
   }
   if (!st && command !== 'create') throw new Error('Existing directory required.');
-  if (command === 'create') assertRealParentChain(root, dir);
+  if (command === 'create' || command === 'init' || command === 'update') assertRealParentChain(root, dir);
   return { root, existed: st !== null };
 }
 

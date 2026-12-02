@@ -27,8 +27,7 @@ description: Perform thorough read-only code reviews checking correctness, 250-l
 
 ## Validation Steps
 ```bash
-wc -l bin/cli.mjs src/*.mjs test/*.mjs
-node --check bin/cli.mjs src/*.mjs test/*.mjs
+find bin src test smoke -name '*.mjs' -exec wc -l {} +
 npm run check
 ```
 

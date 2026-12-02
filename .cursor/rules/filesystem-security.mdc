@@ -1,6 +1,6 @@
 ---
 description: Path traversal, symlink safety, TOCTOU protection, manifest integrity, and consent rules for filesystem and command execution.
-globs: "src/files.mjs, bin/**/*.mjs, src/**/*.mjs"
+globs: "src/utils/fs-safe.mjs, src/utils/exec.mjs, src/core/**/*.mjs, bin/**/*.mjs, src/**/*.mjs"
 alwaysApply: false
 ---
 

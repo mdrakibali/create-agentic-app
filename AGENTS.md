@@ -1,13 +1,13 @@
 # create-agentic-app Development Guide
 
-Repository: `create-agentic-app` v0.2.0 — local-first, zero-runtime-dependency Node.js (`>=22`) ESM CLI scaffolder and AI engineering customization generator.
+Repository: `create-agentic-app` v0.3.0 — local-first, zero-runtime-dependency Node.js (`>=22`) ESM CLI scaffolder and AI engineering customization generator.
 
 ## Repository Layout & Configuration Separation
 
 Keep a **strict boundary** between maintainer-only AI customizations and end-user generated templates:
 
-- **Maintainer AI dev environment (this repo only):** `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.agents/`, `.claude/`, `.codex/`, `.cursor/`, `.mcp.example.json`, and `docs/*.md`.
-- **Distributed CLI package (`package.json` `"files"`):** `bin/cli.mjs`, `src/*.mjs`, `test/*.mjs`, `README.md`, `GUIDE.bn.md`.
+- **Maintainer AI dev environment (this repo only):** `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.agents/`, `.claude/`, `.codex/`, `.cursor/`, `.mcp.example.json`, `smoke/`, and `docs/*.md`.
+- **Distributed CLI package (`package.json` `"files"`):** `bin/`, `src/`, `test/`, `README.md`, `GUIDE.bn.md`, `CHANGELOG.md`.
 - **Never** read, import, copy, or reference root `.agents/`, `.claude/`, `.codex/`, `.cursor/`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, or `docs/` files inside `bin/` or `src/` generators. All end-user templates must remain self-contained inside `src/` and clearly distinguishable from internal maintainer instructions.
 
 ## Mandatory Engineering Standards
@@ -32,10 +32,10 @@ The default session acts as **Coordinator / Orchestrator** for non-trivial chang
 
 Run from repository root:
 
-- `node --check bin/cli.mjs src/*.mjs test/*.mjs`
+- `find bin src test smoke -name '*.mjs' -exec node --check {} +`
 - `npm run check`
 - `npm test`
-- `node --test --experimental-test-coverage`
+- `npm run test:coverage` *(alias for `node --test --experimental-test-coverage test/*.test.mjs`)*
 - `npm pack --dry-run`
 
 ## Repository Reference Docs

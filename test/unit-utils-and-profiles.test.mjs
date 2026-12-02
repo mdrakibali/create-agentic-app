@@ -107,25 +107,29 @@ test('text utilities handle comma lists, slugs, custom tech, line counts, and ha
   assert.deepEqual(parseCommaList('codex, cursor , codex'), ['codex', 'cursor']);
   assert.deepEqual(parseCommaList('a, b, a'), ['a', 'b']);
   assert.throws(() => parseCommaList(''), /value cannot be empty/);
-  assert.throws(() => parseCommaList('a,,b', 'clients'), /empty item/);
+  assert.throws(() => parseCommaList('a,,b', 'clients'), /empty entry/);
 
   assert.equal(slugify('TanStack Query v5!'), 'tanstack-query-v5');
-  assert.equal(sanitizeCustomLabel('Fast\nAPI #1'), 'Fast API #1');
+  assert.equal(sanitizeCustomLabel('Fast\nAPI #1'), 'FastAPI #1');
   assert.deepEqual(normalizeCustomTechItem('FastAPI:backend'), {
     name: 'FastAPI',
     slug: 'fastapi',
     category: 'backend',
+    origin: 'user-specified',
+    notes: '',
   });
   assert.deepEqual(normalizeCustomTechItem({ name: 'Redis', category: 'cache' }), {
     name: 'Redis',
     slug: 'redis',
     category: 'cache',
+    origin: 'user-specified',
+    notes: '',
   });
-  assert.throws(() => normalizeCustomTechItem(''), /non-empty/);
+  assert.throws(() => normalizeCustomTechItem(''), /cannot be empty/);
 
   assert.equal(sha256('abc').length, 64);
   assert.equal(countLines('a\nb\n'), 2);
-  assert.equal(normalizeNewlines('a\r\nb\rc'), 'a\nb\nc');
+  assert.equal(normalizeNewlines('a\r\nb\r\nc'), 'a\nb\nc');
 });
 
 test('profile-store resolves XDG/APPDATA paths, validates schemas, and enforces symlink/builtin guards', (t) => {

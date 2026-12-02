@@ -1,156 +1,87 @@
-# Agentic Stack CLI — বাংলা ব্যবহারবিধি
+# create-agentic-app v0.3.0 — বাংলা ব্যবহারবিধি
 
 ## ১. কী বানানো হয়েছে
 
-`create-agentic-app` হলো একটি local npm project generator। নতুন project-এর folder, package.json, starter source code, basic lint/typecheck/test/build scripts, AI Rules, Skills, Subagents, documentation ও CI তৈরি করে। Existing project-এর জন্য আলাদা AI-only mode আছে। CLI নিজে AI চালায় না; Antigravity, Claude Code, Codex বা Cursor-এর native agent runtime কাজ চালায়।
+`create-agentic-app` হলো একটি local-first, zero-runtime-dependency Node.js (`>=22`) CLI। এটি তোমার বেছে নেওয়া প্রযুক্তি স্ট্যাক অনুযায়ী প্রজেক্ট architecture (অথবা optional runnable starter app), পোর্টেবল `AGENTS.md`, Rules, Skills, Subagents, orchestration নির্দেশনা, এবং ডকুমেন্টেশন তৈরি করে। আগে থেকেই থাকা প্রজেক্টের জন্য non-destructive `ai-only` ও read-only `detect` মোড আছে। CLI নিজে কোনো AI চালায় না; Google Antigravity, Claude Code, OpenAI Codex বা Cursor-এর native runtime এজেন্ট চালায়।
 
-## ২. Debian Linux-এ install
+## ২. Linux/Debian-এ Local ইনস্টল
 
-Node.js 22+ ও npm লাগবে। ZIP extract করে:
+Node.js `22+` এবং `npm` প্রয়োজন। Repository থেকে সরাসরি বা local tarball (`.tgz`) থেকে চালাও:
 
 ```bash
 cd create-agentic-app
-npm test
+npm run check
 npm link
 create-agentic-app --help
 ```
 
-অথবা `.tgz` download করে তার directory থেকে:
+অথবা packed tarball থেকে (কখনোই কেবল CLI-এর জন্য `sudo npm install -g` কোরো না):
 
 ```bash
-npm install -g ./create-agentic-app-0.2.0.tgz
-agentic --help
+npm install -g ./create-agentic-app-0.3.0.tgz
+agentic --version
 ```
 
-Permission error হলে sudo ব্যবহার না করে user-owned npm prefix বা local execution ব্যবহার করো:
+Package-টি এখনও `"private": true` অবস্থায় আছে এবং public npm registry-তে publish করা হয়নি, তাই `npx create-agentic-app@latest` চালাবে না।
+
+## ৩. Generation মোড ও প্রজেক্ট টাইপ
+
+- **তিনটি মোড (`--mode / -m`):**
+  - `architecture` *(নতুন `create` প্রজেক্টের default)*: প্রফেশনাল ডিরেক্টরি স্ট্রাকচার, lint/typecheck/test/CI কনফিগ, env টেমপ্লেট, নূন্যতম compilable shell, ও সম্পূর্ণ AI সেটআপ তৈরি করে।
+  - `starter` *(`--starter` বা `--mode starter`)*: UI, API route, health endpoint, schema ও test-সহ runnable starter স্লাইস তৈরি করে।
+  - `ai-only` *(`init` ও `existing-project`-এর default)*: কোনো application code বা config না ছুঁয়ে শুধু AI rules, skills, subagents ও `docs/` যোগ করে।
+- **৬টি প্রজেক্ট টাইপ (`--project-type / -p`, বা পুরনো `--template / -t`):**
+  - `web-frontend` (`frontend-web`, `web`), `mobile-frontend` (`frontend-mobile`, `mobile`), `dedicated-backend` (`backend`, `api`), `fullstack-web` (`fullstack`), `existing-project` (`existing`), `custom-project` (`custom`)।
+
+### উদাহরণ কমান্ড
 
 ```bash
-node /path/to/create-agentic-app/bin/cli.mjs --help
+# Personal profile সহ default architecture প্রজেক্ট
+create-agentic-app my-web -p web-frontend --profile personal --figma
+create-agentic-app my-api -p dedicated-backend --profile personal
+
+# Full runnable starter app (consent-gated --install / --git)
+create-agentic-app shop -p fullstack-web --hono --starter --figma --install --git
+create-agentic-app mobile-app -p mobile-frontend --profile personal --starter --experimental
+
+# নিজের কাস্টম প্রযুক্তি দিয়ে (অন্য স্ট্যাক চাপিয়ে না দিয়ে)
+create-agentic-app fastapi-svc -p custom-project --language python --runtime custom --framework custom --pm none --testing pytest --custom-tech "FastAPI:framework,Polars:data"
 ```
 
-এখনও public npm registry-তে package publish করা হয়নি। তাই `npx create-agentic-app@latest` চালিও না: অন্য package resolve হতে পারে অথবা command fail করতে পারে। Local tarball দিয়ে চাইলে `npx --package ./create-agentic-app-0.2.0.tgz create-agentic-app --help` ব্যবহার করা যায়।
+TTY টার্মিনালে আর্গুমেন্ট ছাড়া `create` বা `init` চালালে conditional interactive wizard চালু হবে: backend প্রজেক্টে UI প্রশ্ন স্কিপ করবে, আর pure frontend প্রজেক্টে DB/Auth প্রশ্ন স্কিপ করবে। `--install` ও `--git` default-এ বন্ধ (`false`); explicit flag বা সম্মতি ছাড়া কখনো package install, `git init`, push, deploy বা migration চলে না।
 
-## ৩. নতুন project
+## ৪. ১৫টি Dynamic ডাইমেনশন, Profiles ও Experimental গেট
 
-```bash
-create-agentic-app my-web --template frontend-web --figma --install --git
-create-agentic-app my-mobile --template frontend-mobile --install --git
-create-agentic-app my-api --template backend --install --git
-create-agentic-app my-fullstack --template fullstack-web --install --git
-create-agentic-app my-hono-fullstack --template fullstack-web --hono --install --git
-```
+- `--language`, `--runtime`, `--framework`, `--architecture`, `--styling`, `--ui`, `--state`, `--server-state`, `--database`, `--db-provider`, `--orm`, `--auth`, `--testing`, `--deployment`, `--pm` দিয়ে স্বাধীনভাবে স্ট্যাক বেছে নাও।
+- Built-in profiles: `personal` (Next.js + Tailwind v4 + shadcn/ui + Zustand, Expo SDK 57 + NativeWind v5 RC, Workers + Hono + Neon + Drizzle + Better Auth) এবং `minimal` (নিরপেক্ষ baseline)। কাস্টম প্রোফাইল সেভ/ব্যবহার করতে `agentic profile <list|show|save|delete|validate>` ব্যবহার করো (`$XDG_CONFIG_HOME/create-agentic-app/profiles/`)।
+- Experimental প্যাকেজ (`nativewind-v5`, `unistyles-v3`, `drizzle-rc`, `authjs`, `bun`, `deno`, `vitest-expo`) নিতে `--experimental` প্রয়োজন। অসঙ্গত সমন্বয় (যেমন `dedicated-backend`-এ `--figma`, বা `expo`-তে web CSS) আগেভাগেই reject হয়।
 
-`--install` বাদ দিলে offline scaffold তৈরি হবে। পরে `npm install` চালাও। `--git` শুধু local init করে, push করে না। `--figma` remote MCP config তৈরি করে; authorization তোমাকে করতে হবে। `--clients antigravity` দিয়ে শুধু Antigravity configuration নিতে পারো। Default চারটি client। `--dry-run` দিয়ে আগে কোন file তৈরি হবে দেখতে পারবে। Interactive terminal-এ argument বাদ দিলে নাম ও template জিজ্ঞেস করবে।
-
-### Presets
-
-- Web: Next.js App Router + Tailwind v4, shadcn registry config/local Button, Zustand, TanStack Query, Zod, forms, OpenNext/Wrangler। `src/app`, `components/ui`, `features`, `hooks`, `stores`, `services`, `types`, `data`, `utils`।
-- Mobile: Expo Router, NativeWind v5 RC, Tailwind v4, Zustand, TanStack Query, MMKV এবং SecureStore। `src/app`, `styles/global.css`, `storage`, `components`, `features`। `npm run expo:check` চালিয়ে SDK-compatible versions নিশ্চিত করো। প্রয়োজনে `npm run expo:fix` এবং diff review; RC pair অক্ষত রাখো। MMKV-এর জন্য development build প্রয়োজন; Debian-এ Android SDK/Java setup করে `npm run android`, iOS local build-এর জন্য macOS। `npm run build` শুধু web export; device build আলাদা।
-- Backend: Cloudflare Workers, Hono, Neon PostgreSQL, Drizzle, Better Auth, Zod, Vitest। `src/modules`, `database`, `middleware`, `services`, `repositories`, `types`, `utils`। `/health` sample endpoint।
-- Full-stack: একই Next.js app-এর Route Handlers ও `src/server` layer; Neon, Drizzle, Better Auth। `--hono` দিলে `/api/hono/health` sample Hono route যোগ হবে। এটি আলাদা backend Worker নয়।
-
-## ৪. Existing project
+## ৫. Existing প্রজেক্ট Detect, Init, Update ও Migration
 
 ```bash
 cd your-existing-project
-agentic init . --template frontend-web --figma --dry-run
-agentic init . --template frontend-web --figma
+agentic detect . --pretty           # read-only বিশ্লেষণ
+agentic init . --detect --dry-run   # preview
+agentic init . --detect             # non-destructive ai-only সেটআপ
+agentic doctor .                    # manifest, AI files ও size budget পরীক্ষা
+agentic info . --pretty             # সংরক্ষিত মেটাডাটা দেখাও
 ```
 
-Existing source, package.json, lint, CI overwrite করে না। AGENTS.md থাকলে সেটি অক্ষত রাখে; conflict list দেখে হাতে merge করো। `.agentic/manifest.json` managed paths ও SHA-256 hash রাখে। এটি secrets রাখে না।
+- আগে থেকেই `AGENTS.md` বা কাস্টম ফাইল থাকলে overwrite না করে Preserve করে এবং exit code `2` দেয় — conflict লিস্ট দেখে হাতে merge করো।
+- `agentic update . [--add-client cursor] [--force --backup]`: `.agentic/manifest.json` (`schemaVersion: 2`) থেকে শুধু unmodified AI/doc ফাইল আপডেট করে। `v0.1.0` বা `v0.2.0` প্রজেক্টে `update` চালালে পুরনো application ফাইলগুলো আপনাআপনি `scaffolded` হিসেবে আলাদা হয়ে যাবে, ফলে `doctor` আর user-edited কোডের জন্য fail করবে না।
+- `agentic check . [--pm npm|pnpm|yarn|bun]`: লক্ষ্য প্রজেক্টের `package.json` `scripts.check` চালানোর আগে trust notice দেখায় — অচেনা রিপোজিটরিতে আগে স্ক্রিপ্ট পড়ে নাও।
 
-```bash
-agentic doctor .
-agentic info .
-agentic update . --dry-run
-agentic update .
-```
+## ৬. চারটি AI Client Configuration Layout
 
-Update শুধু unmodified generated AI files update করে; নিজের পরিবর্তিত files preserved থাকে। কোনো application source update করে না। আগে Git diff review করো। একই directory-তে concurrent generator চালিও না।
+Default চারটি client (`--clients antigravity,claude,codex,cursor`):
 
-## ৫. Agent configuration কীভাবে ব্যবহার করবে
+- **Antigravity:** `AGENTS.md`, `.agents/rules/*.md`, `.agents/skills/*/SKILL.md`, `.agents/agents/*.md` (read-only role-এ `run_command` বাদ + `commandExecutionPolicy: off`), optional `.agents/mcp_config.json` (`url`), opt-in `.agents/hooks.json` (`--hooks`)।
+- **Claude Code:** `CLAUDE.md` (`@AGENTS.md` import), `.claude/rules/*.md` (`paths:`), `.claude/skills/*/SKILL.md` (audit skill-এ `allowed-tools` + `context: fork`), `.claude/agents/*.md`, optional `.mcp.json`, opt-in `.claude/settings.json`।
+- **Codex:** `AGENTS.md`, shared `.agents/skills/`, `.codex/config.toml`, `.codex/agents/*.toml` (read-only role-এ `[features] shell_tool = false`), opt-in `.codex/hooks.json`।
+- **Cursor:** `AGENTS.md`, `.cursorignore`, `.cursor/rules/*.mdc` (`alwaysApply: false` + `globs:`), shared `.agents/skills/`, `.cursor/agents/*.md` (`readonly: true`), optional `.cursor/mcp.json`, opt-in `.cursor/hooks.json` ও `.cursor/worktrees.json`।
 
-```text
-AGENTS.md                      # common + selected stack rules + orchestration
-CLAUDE.md                      # imports AGENTS.md
-.agents/rules/engineering.md   # Antigravity always-on
-.agents/skills/<name>/SKILL.md  # Antigravity + Codex + Cursor
-.agents/agents/<role>.md       # Antigravity
-.claude/skills/<name>/SKILL.md  # Claude Code
-.claude/agents/<role>.md       # Claude Code
-.codex/agents/<role>.toml      # Codex
-.cursor/rules/engineering.mdc # Cursor always-on rules
-.cursor/agents/<role>.md      # Cursor specialists
-.cursor/mcp.json             # Optional Figma (UI preset)
-.agentic/manifest.json         # safe updates
-docs/requirements.md          # business requirements
-docs/implementation-plan.md    # dependency / ownership / status / evidence
-docs/agentic-workflow.md        # parallel execution protocol
-docs/api-contract.md            # actual contracts
-docs/design-map.md              # web/mobile only
-```
+## ৭. বর্তমান Validation সীমা ও Public Release ধাপ
 
-Default main chat-ই Orchestrator। আলাদা custom main agent tool allowlist দিইনি, কারণ এতে built-in delegation tools হারানোর ঝুঁকি থাকে। Custom subagents প্রয়োজন অনুযায়ী চালু হবে, file তৈরি করলেই চলবে না। Rules কী মানতে হবে, Skills কীভাবে কাজ করবে, Subagents কে কাজ করবে। Parallel execution client-এর native capability ও quota-এর ওপর নির্ভর করে।
-
-### প্রথম prompt (সব preset)
-
-```text
-Read AGENTS.md and docs/agentic-workflow.md. Inspect the actual repository.
-Requirements: [paste team requirements]
-Figma: [authorized frame links if applicable]
-API spec: [URL/file if applicable]
-Prepare architecture, API contracts, dependencies, file ownership and acceptance criteria.
-Use actual concurrent subagents for independent analysis and large implementation tasks.
-Start coding only after the plan is approved. Report any missing access or unsupported tools.
-```
-
-### Plan approve হওয়ার পর
-
-```text
-Execute the approved plan. Launch independent workers concurrently with isolated ownership.
-Use applicable skills. Implement and test vertical feature slices; integrate each as soon as
-its dependencies are ready. Review completed slices while others continue. Run actual checks,
-fix confirmed issues, and provide handover evidence. Do not commit, push or deploy without approval.
-```
-
-Antigravity-তে `invoke_subagent`, client সমর্থন করলে `/swarm` বা `/teamwork`; Claude Code-এ native Agent tool; Codex-এ native subagent delegation; Cursor-এ Agent mode-এর native concurrent subagents। সব ক্ষেত্রে session activity দেখে সত্যিই multiple workers চলছে কি না যাচাই করো। একটি agent দিয়ে ছোট fix করাই যথেষ্ট।
-
-## ৬. Project validation ও production release
-
-```bash
-npm install
-npm run lint
-npm run typecheck
-npm test
-npm run build
-# অথবা:
-npm run check
-```
-
-এগুলো নতুন scaffold-এর scripts। Existing project-এর actual scripts inspect করো। CI npm ci ব্যবহার করে, তাই lockfile commit করা জরুরি। Web-এর browser test: `npx playwright install chromium` এবং `npm run test:e2e`। Backend ও fullstack-এর auth/DB setup-এর জন্য generated `docs/auth-setup.md` অনুসরণ করো। Strong auth secret, Neon test database, actual base URL এবং Worker secrets configure করো। `npm run db:generate` SQL generate করে; review ছাড়া migration নয়। `npm run db:migrate` কেবল authorized development DB-তে। Payment বা production DB কখনও automatic test নয়। Web Cloudflare preview: `npm run preview`। Backend local: `npm run dev`। অনুমোদন এবং staging verification ছাড়া `npm run deploy` চালিও না।
-
-## ৭. বর্তমানে কী সীমাবদ্ধতা আছে
-
-Generator-এর tests pass করেছে; npm registry DNS unavailable হওয়ায় generated apps install/build করা হয়নি। NativeWind v5 prerelease; Expo native compatibility স্থানীয়ভাবে পরীক্ষা আবশ্যক। shadcn registry config ও starter Button আছে; actual registry components `npm run ui:add -- button` দিয়ে যোগ করো। Better Auth basic email/password handler/schema আছে, সম্পূর্ণ login UI, email verification, reset, rate limit hardening এবং end-to-end auth test এখনও তোমার project-এর requirements অনুযায়ী করতে হবে। Neon default; Supabase switch, payment, Redis, queues, R2, native AI hooks ও plugin packaging এই release-এ নেই। MCP login automatic নয়। GitHub Actions-এ baseline validation আছে, remote deployment নেই। কোন scaffold-ই production-ready product বা verified complete integration নয়।
-
-## ৮. Future public package
-
-Source repo-তে commit করো; package name ownership পরীক্ষা করো; license নির্বাচন, compatibility matrix, registry-backed smoke tests, native build tests, security review এবং changelog যোগ করো। `private: true` সরানোর আগে সবগুলো complete করো। Public publish এখন প্রয়োজন নেই।
-
-## ৯. Cursor যোগ করা (v0.2.0)
-
-নতুন project-এ default চারটি client। শুধু Cursor চাইলে:
-
-```bash
-create-agentic-app my-web --template frontend-web --clients cursor --figma
-```
-
-আগের v0.1.0 দিয়ে তৈরি project-এ application code না বদলে Cursor যোগ করতে:
-
-```bash
-agentic update . --add-client cursor --dry-run
-agentic update . --add-client cursor
-agentic doctor .
-```
-
-আগের client-গুলো থাকবে। Existing modified files ও Cursor config overwrite হবে না; conflict হলে manually merge করো। Cursor skills সরাসরি shared `.agents/skills/` থেকে পড়ে, আলাদা copy প্রয়োজন নেই। Cursor Agent mode-এ `AGENTS.md` ও `docs/agentic-workflow.md` পড়ে independent কাজ concurrently delegate করতে বলো। Figma আগে enabled থাকলে `.cursor/mcp.json` আসবে; Settings > Tools & MCP থেকে authorize করো। চাইলে official Figma plugin ব্যবহার করো, একই server duplicate কোরো না। Live Cursor execution, cloud agents ও MCP login পরীক্ষা করা হয়নি। Native hooks/plugins এখনও automatic setup হয় না।
+- Offline পরীক্ষায় `npm run check` (`67/67` tests, `0` failed, `0` skipped) সব সিনট্যাক্স, `<= 250` লাইন লিমিট, JSON/JSONC/TOML/YAML পার্সিং, symlink/traversal সুরক্ষা ও manifest migration যাচাই করেছে।
+- Live registry install (`npm install`), `next build`, `npx expo install --check`, Wrangler deploy, database migration ও AI IDE discovery পরীক্ষা করতে অনলাইন পরিবেশে `RUN_ONLINE_SMOKE=1 npm run test:smoke` চালাতে হবে।
+- Public npm release (`v1.0.0`)-এর আগে `docs/RELEASE-PLAN.md`-এর ১১টি blocker (OSS `LICENSE`, public metadata, `"files"` থেকে `test/` বাদ দেওয়া, `npm view` নাম যাচাই, online smoke log, এবং human sign-off) সম্পন্ন করতে হবে।

@@ -40,7 +40,8 @@ test('web-frontend covers Vite JS/TS, CSS modules, neutral UI, Playwright, pnpm/
   assert.ok(viteTs.appFiles['tests/ui.test.tsx']);
   assert.match(viteTs.aiFiles['.agents/skills/testing/SKILL.md'], /test:e2e/);
   const pkgTs = assertValidJsonOrJsonc(viteTs.appFiles['package.json']);
-  assert.equal(pkgTs.packageManager.startsWith('pnpm@'), true);
+  assert.equal(pkgTs.scripts['test:e2e'], 'playwright test');
+  assert.match(pkgTs.scripts.check, /^pnpm run /);
 
   const viteJs = buildFullStack({
     projectTypeInput: 'web-frontend',
@@ -131,7 +132,7 @@ test('dedicated-backend covers Express + Prisma + Supabase + Auth.js and custom 
   });
   assert.ok(customNeutral.appFiles['src/index.mjs']);
   assert.ok(customNeutral.appFiles['src/app.mjs']);
-  assert.ok(customNeutral.appFiles['src/auth.ts']);
+  assert.ok(customNeutral.appFiles['src/auth.mjs']);
   assert.ok(customNeutral.appFiles['wrangler.jsonc']);
   assert.match(customNeutral.appFiles['.dev.vars.example'], /BETTER_AUTH_SECRET/);
 });

@@ -16,7 +16,7 @@ tools:
 
 # Role: Template & Pack Engineer
 
-Build and maintain composable stack packs and generated project templates (`src/presets.mjs`, `src/apps.mjs`, `src/web.mjs`, `src/mobile.mjs`, `src/auth.mjs`, and future pack modules).
+Build and maintain composable stack packs and generated project templates (`src/packs/`, `src/presets/`, `src/catalog/`, and `src/scaffolds/`).
 
 - Read `AGENTS.md`, `docs/REPOSITORY-AUDIT.md`, `composable-pack-development`, and `project-architecture-generation` skills.
 - Eliminate duplicated template logic, fix config conflicts (e.g., `.env.example`, tsconfig/vitest/eslint alignment), and avoid unpinned `'latest'` tags where deterministic ranges are required.

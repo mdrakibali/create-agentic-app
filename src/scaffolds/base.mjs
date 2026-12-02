@@ -141,20 +141,20 @@ export function buildReadme(config) {
 
 export function resolveArchitectureDirs(config, packPlan) {
   const customDirs = packPlan?.architectureDirs ?? packPlan?.directories;
-  if (Array.isArray(customDirs)) {
-    return customDirs;
-  }
   const d = config.dimensions || {};
-  const base = PROJECT_TYPE_META[config.projectType]?.architectureDirs ?? [];
-  if (d.architecture === 'minimal') {
+  const rawDirs = Array.isArray(customDirs)
+    ? customDirs
+    : (PROJECT_TYPE_META[config.projectType]?.architectureDirs ?? []);
+  if (d.architecture === 'minimal' && config.projectType !== 'custom-project') {
     const minimal = ['src/config', 'src/utils', 'tests'];
     if (isNextFramework(config) || d.framework === 'expo') minimal.unshift('src/app');
     return minimal;
   }
-  return base.filter((dir) => {
+  return rawDirs.filter((dir) => {
     if (dir === 'drizzle') return d.orm === 'drizzle' || d.orm === 'drizzle-rc';
+    if (dir === 'prisma') return d.orm === 'prisma';
     if (dir.startsWith('src/server/')) {
-      return d.database !== 'none' || d.auth !== 'none' || d.framework === 'nextjs-hono';
+      return d.database !== 'none' || d.auth !== 'none' || d.framework === 'nextjs-hono' || Boolean(config.optionalModules?.honoAdapter);
     }
     return true;
   });

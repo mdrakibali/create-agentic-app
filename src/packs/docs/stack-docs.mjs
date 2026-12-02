@@ -3,7 +3,7 @@ import { CLIENT_META } from '../../catalog/clients.mjs';
 function buildWebSetupDoc({ config, caps, qualityGates }) {
   const d = config.dimensions;
   const pm = qualityGates.pm;
-  const uiAddCmd = pm ? pm.dlx('shadcn@latest', 'add button') : 'shadcn add button';
+  const uiAddCmd = pm ? pm.dlx('shadcn', 'add button') : 'shadcn add button';
   const e2eCmd = qualityGates.scripts.testE2e || (pm ? pm.run('test:e2e') : 'playwright test');
   const deployNote = caps.opennext
     ? 'OpenNext Cloudflare (`@opennextjs/cloudflare`) is configured for Workers SSR; verify `wrangler.jsonc` bindings and preview locally before remote deployment.'
