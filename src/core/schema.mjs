@@ -160,6 +160,31 @@ function resolveCustomTechnologies(baseList, layers, flags) {
   return [...bySlug.values()];
 }
 
+function chooseDefaultProfileName({ command, projectType, detectedPartial, profileName, profileObj, flags, fileConfig }) {
+  if (profileName !== undefined && profileName !== null) return profileName;
+  if (profileObj?.name) return profileObj.name;
+  if (projectType === 'existing-project' || projectType === 'custom-project') return 'minimal';
+  if (command === 'init' && detectedPartial) return 'minimal';
+  const requestedFramework = flags?.framework ?? fileConfig?.dimensions?.framework;
+  if (requestedFramework && !['nextjs', 'nextjs-hono', 'expo', 'hono'].includes(requestedFramework)) {
+    return 'minimal';
+  }
+  return 'personal';
+}
+
+function clearIncompatibleDefaultDims(dimensions, explicitDims) {
+  if (!explicitDims.has('deployment')) {
+    if (dimensions.deployment === 'opennext-cloudflare' && !['nextjs', 'nextjs-hono'].includes(dimensions.framework)) {
+      dimensions.deployment = 'none';
+    } else if (dimensions.deployment === 'eas' && dimensions.framework !== 'expo') {
+      dimensions.deployment = 'none';
+    }
+  }
+  if (dimensions.framework !== 'expo' && dimensions.styling === 'nativewind-v5' && !explicitDims.has('styling')) {
+    dimensions.styling = 'none';
+  }
+}
+
 /** Resolves and validates a frozen v2 configuration from 5 precedence layers. */
 export function resolveConfig(opts = {}) {
   const { command = 'create', projectName, projectTypeInput, modeInput } = opts;
@@ -169,7 +194,9 @@ export function resolveConfig(opts = {}) {
   const projectType = resolveProjectType({
     command, projectTypeInput, detectedPartial, fileConfig, flags, wizardOverrides,
   });
-  const effectiveProfileName = profileName ?? profileObj?.name ?? 'personal';
+  const effectiveProfileName = chooseDefaultProfileName({
+    command, projectType, detectedPartial, profileName, profileObj, flags, fileConfig,
+  });
   const resolvedProfile = profileObj ?? getBuiltinProfile(effectiveProfileName);
   if (!resolvedProfile) throw new Error(`Unknown profile "${effectiveProfileName}".`);
 
@@ -180,6 +207,7 @@ export function resolveConfig(opts = {}) {
   const dimensions = { ...base.dimensions };
   const explicitDims = new Set();
   for (const layer of layers) applyDimensionLayer(dimensions, explicitDims, layer, layer === flags);
+  if (!profileName && !profileObj) clearIncompatibleDefaultDims(dimensions, explicitDims);
 
   if (!meta.hasUiBranch) {
     for (const dim of UI_BRANCH_DIMS) if (!explicitDims.has(dim)) dimensions[dim] = 'none';
@@ -198,6 +226,10 @@ export function resolveConfig(opts = {}) {
   for (const layer of layers) {
     applyOptionalLayer(optionalModules, layer, layer === flags);
     applyConventions(conventions, layer);
+  }
+  if (!profileName && !profileObj && projectType === 'fullstack-web'
+    && dimensions.framework === 'nextjs' && !flags?.hono && !flags?.honoAdapter) {
+    optionalModules.honoAdapter = false;
   }
 
   return deepFreeze({

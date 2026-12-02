@@ -4,6 +4,7 @@ import {
   cleanLine,
   getCommandSafetyRule,
   isFigmaMcpActive,
+  isHooksOptIn,
   normalizeList,
   renderRoleBody,
 } from './shared.mjs';
@@ -124,7 +125,7 @@ export function renderCodexFiles(ir) {
     files[`${META.agentsDir}/${role.id}${META.agentExtension}`] = renderCodexAgent(role);
   }
 
-  if (ir?.qualityGates?.hooksOptIn === true) {
+  if (isHooksOptIn(ir)) {
     files['.codex/rules/cli-safety.rules'] = renderCodexSafetyRules(ir);
     files['.codex/hooks.json'] = renderCodexHooks();
   }

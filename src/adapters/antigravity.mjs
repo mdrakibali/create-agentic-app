@@ -3,9 +3,11 @@ import { formatJson, formatYamlFrontmatter } from '../utils/json.mjs';
 import {
   cleanLine,
   isFigmaMcpActive,
+  isHooksOptIn,
   normalizeList,
   renderRoleBody,
   renderRuleBody,
+  toStringArray,
 } from './shared.mjs';
 
 const META = CLIENT_META.antigravity;
@@ -14,6 +16,7 @@ const DEFAULT_WRITABLE_CAPABILITIES = ['read', 'write', 'exec', 'message'];
 /** Official Antigravity native tool mapping from client-agnostic capability tokens. */
 export const ANTIGRAVITY_TOOL_MAP = Object.freeze({
   read: Object.freeze(['read_file']),
+  search: Object.freeze(['read_file']),
   write: Object.freeze(['edit_file', 'write_file']),
   exec: Object.freeze(['run_command']),
   task: Object.freeze(['manage_task']),
@@ -73,9 +76,7 @@ function renderAntigravityRule(rule) {
 function renderAntigravityAgent(role) {
   const readOnly = role.readOnly === true;
   const description = cleanLine(role.description || role.id);
-  const skills = Array.isArray(role.skills)
-    ? role.skills.map((s) => String(s ?? '').trim()).filter(Boolean)
-    : [];
+  const skills = toStringArray(role.skills ?? role.recommendedSkills);
   const fields = {
     name: role.id,
     description,
@@ -127,7 +128,7 @@ export function renderAntigravityFiles(ir) {
     });
   }
 
-  if (ir?.qualityGates?.hooksOptIn === true) {
+  if (isHooksOptIn(ir)) {
     files[META.hooksPath] = renderAntigravityHooks();
   }
 

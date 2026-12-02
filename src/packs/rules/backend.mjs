@@ -89,12 +89,13 @@ export function buildBackendRules(config, caps) {
   const rules = [];
 
   if (caps.backend || caps.auth) {
+    const authProvider = caps.authProvider || d.auth;
     const apiBullets = [
       'Validate all request params, query, headers, and bodies at boundaries (Zod); authenticate and authorize every resource and tenant with consistent error envelopes (no stack traces or secrets).',
       'Separate routes/handlers, business services, and data repositories; bound pagination limits and external request timeouts.',
       RUNTIME_GUIDANCE[d.runtime],
       FRAMEWORK_GUIDANCE[d.framework],
-      AUTH_GUIDANCE[caps.auth],
+      AUTH_GUIDANCE[authProvider],
       'Webhooks, queues, and caching: verify cryptographic signatures, enforce idempotency and replay protection, and document cache TTL/invalidation/tenant scope.',
     ].filter(Boolean);
 

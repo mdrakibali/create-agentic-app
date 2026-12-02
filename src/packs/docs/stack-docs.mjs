@@ -174,7 +174,7 @@ export function buildStackDocs(ctx) {
     docs['docs/design-map.md'] = `# Design & Screen Map\n\n| Screen | Route | Frame / Export Source | Tokens / Components | Status | Evidence |\n|---|---|---|---|---|---|\n| TODO | TODO | TODO | TODO | Pending | |\n`;
   }
   if (caps.database) docs['docs/database.md'] = buildDatabaseDoc(ctx);
-  if (caps.auth !== 'none') docs['docs/auth-setup.md'] = buildAuthSetupDoc(ctx);
+  if (caps.auth) docs['docs/auth-setup.md'] = buildAuthSetupDoc(ctx);
   if (caps.figma) docs['docs/mcp-setup.md'] = buildMcpSetupDoc(ctx);
   if (genericPacks.length > 0 || (compat?.genericItems?.length ?? 0) > 0) {
     docs['docs/custom-stack.md'] = buildCustomStackDoc(ctx);

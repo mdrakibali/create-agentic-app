@@ -8,12 +8,7 @@ import { VERSIONS } from '../catalog/versions.mjs';
 
 const freeze = Object.freeze;
 
-/**
- * Freezes and normalizes a declarative pack definition object.
- *
- * @param {object} spec Raw pack specification.
- * @returns {object} Frozen pack definition.
- */
+/** Freezes and normalizes a declarative pack definition object. */
 export function definePack(spec) {
   return freeze({
     id: spec.id,
@@ -28,17 +23,10 @@ export function definePack(spec) {
   });
 }
 
-/**
- * Indexes an array of pack specs by pack ID into a frozen registry map.
- *
- * @param {object[]} list Pack specification entries.
- * @returns {Record<string, object>} Frozen `<category>:<slug>` lookup object.
- */
+/** Indexes an array of pack specs by pack ID into a frozen lookup map. */
 export function indexPacks(list) {
   const map = {};
-  for (const spec of list) {
-    map[spec.id] = definePack(spec);
-  }
+  for (const spec of list) map[spec.id] = definePack(spec);
   return freeze(map);
 }
 
@@ -91,6 +79,23 @@ function pmPack(slug, name, guidance = [], extraIgnore = []) {
   };
 }
 
+function runtimePack(slug, name, description, { tier = 'verified', provides = [], conflictsWith = [], aiOnly = {}, architecture = {}, starter } = {}) {
+  return {
+    id: `runtime:${slug}`,
+    name,
+    category: 'runtime',
+    supportTier: tier,
+    description,
+    provides: [`runtime:${slug}`, ...provides],
+    conflictsWith,
+    modeContributions: {
+      'ai-only': { tags: [slug], ...aiOnly },
+      ...(Object.keys(architecture).length ? { architecture } : {}),
+      ...(starter ? { starter } : {}),
+    },
+  };
+}
+
 function archPack(slug, name, description, { tier = 'verified', rules = [], guidance = [] } = {}) {
   return {
     id: `architecture:${slug}`,
@@ -124,8 +129,16 @@ const CORE_PACK_LIST = [
       architecture: {
         tsconfig: {
           compilerOptions: {
-            target: 'ES2022', module: 'ESNext', moduleResolution: 'Bundler', strict: true, noEmit: true,
-            skipLibCheck: true, esModuleInterop: true, resolveJsonModule: true, isolatedModules: true, types: ['node'],
+            target: 'ES2022',
+            module: 'ESNext',
+            moduleResolution: 'Bundler',
+            strict: true,
+            noEmit: true,
+            skipLibCheck: true,
+            esModuleInterop: true,
+            resolveJsonModule: true,
+            isolatedModules: true,
+            types: ['node'],
           },
           include: ['src', 'tests'],
           exclude: ['node_modules'],
@@ -140,8 +153,12 @@ const CORE_PACK_LIST = [
       starter: {
         dependencies: { zod: VERSIONS.zod },
         devDependencies: {
-          typescript: VERSIONS.typescript, eslint: VERSIONS.eslint, '@eslint/js': VERSIONS['@eslint/js'],
-          'typescript-eslint': VERSIONS['typescript-eslint'], prettier: VERSIONS.prettier, '@types/node': VERSIONS['@types/node'],
+          typescript: VERSIONS.typescript,
+          eslint: VERSIONS.eslint,
+          '@eslint/js': VERSIONS['@eslint/js'],
+          'typescript-eslint': VERSIONS['typescript-eslint'],
+          prettier: VERSIONS.prettier,
+          '@types/node': VERSIONS['@types/node'],
         },
         scripts: { lint: 'eslint .', typecheck: 'tsc --noEmit', format: 'prettier --write .', 'format:check': 'prettier --check .' },
       },
@@ -176,21 +193,36 @@ const CORE_PACK_LIST = [
   pmPack('yarn', 'Yarn', ['If Yarn PnP breaks Metro or Next.js resolution, set nodeLinker: node-modules.'], ['.pnp.*', '.yarn/*']),
   pmPack('bun', 'Bun'),
 
-  { id: 'runtime:node', name: 'Node.js', category: 'runtime', description: 'Node.js >=22 LTS server and tooling runtime.', provides: ['runtime:node'], modeContributions: { 'ai-only': { tags: ['node'] }, architecture: { tsconfig: { compilerOptions: { types: ['node'] } } } } },
-  {
-    id: 'runtime:cloudflare-workers', name: 'Cloudflare Workers', category: 'runtime',
-    description: 'Edge V8 isolates runtime with Wrangler and Workers types.',
-    provides: ['runtime:cloudflare-workers', 'cloudflare'], conflictsWith: ['db-provider:local-sqlite', 'db-provider:local-postgres'],
-    modeContributions: {
-      'ai-only': { rules: ['cloudflare-workers'], skills: ['cloudflare-worker'], tags: ['cloudflare-workers'] },
-      architecture: { tsconfig: { compilerOptions: { types: ['@cloudflare/workers-types', 'node'] }, include: ['worker-configuration.d.ts'] }, eslintConfig: { ignores: ['**/.wrangler/**'] }, gitignore: { build: ['.wrangler/'], env: ['.dev.vars*', '!.dev.vars.example'] } },
-      starter: { devDependencies: { '@cloudflare/workers-types': VERSIONS['@cloudflare/workers-types'] } },
+  runtimePack('node', 'Node.js', 'Node.js >=22 LTS server and tooling runtime.', {
+    architecture: { tsconfig: { compilerOptions: { types: ['node'] } } },
+  }),
+  runtimePack('cloudflare-workers', 'Cloudflare Workers', 'Edge V8 isolates runtime with Wrangler and Workers types.', {
+    provides: ['cloudflare'],
+    conflictsWith: ['db-provider:local-sqlite', 'db-provider:local-postgres'],
+    aiOnly: { rules: ['cloudflare-workers'], skills: ['cloudflare-worker'], tags: ['cloudflare-workers'] },
+    architecture: {
+      tsconfig: { compilerOptions: { types: ['@cloudflare/workers-types', 'node'] }, include: ['worker-configuration.d.ts'] },
+      eslintConfig: { ignores: ['**/.wrangler/**'] },
+      gitignore: { build: ['.wrangler/'], env: ['.dev.vars*', '!.dev.vars.example'] },
     },
-  },
-  { id: 'runtime:expo-react-native', name: 'Expo / React Native', category: 'runtime', description: 'Hermes/Metro native mobile and web runtime via Expo.', provides: ['runtime:expo'], modeContributions: { 'ai-only': { tags: ['expo-runtime'] }, architecture: { gitignore: { build: ['.expo/'] } } } },
-  { id: 'runtime:browser', name: 'Browser', category: 'runtime', description: 'Standard browser DOM runtime.', provides: ['runtime:browser'], modeContributions: { 'ai-only': { tags: ['browser'] }, architecture: { tsconfig: { compilerOptions: { lib: ['DOM', 'DOM.Iterable', 'ESNext'] } } } } },
-  { id: 'runtime:bun', name: 'Bun', category: 'runtime', supportTier: 'experimental', description: 'Experimental Bun JavaScript runtime.', provides: ['runtime:bun'], modeContributions: { 'ai-only': { tags: ['bun-runtime'], guidance: ['Bun runtime is experimental; verify native module compatibility before deployment.'] } } },
-  { id: 'runtime:deno', name: 'Deno', category: 'runtime', supportTier: 'experimental', description: 'Experimental Deno runtime.', provides: ['runtime:deno'], modeContributions: { 'ai-only': { tags: ['deno-runtime'], guidance: ['Deno runtime is experimental; verify npm compatibility and runtime permissions.'] } } },
+    starter: { devDependencies: { '@cloudflare/workers-types': VERSIONS['@cloudflare/workers-types'] } },
+  }),
+  runtimePack('expo-react-native', 'Expo / React Native', 'Hermes/Metro native mobile and web runtime via Expo.', {
+    provides: ['runtime:expo'],
+    aiOnly: { tags: ['expo-runtime'] },
+    architecture: { gitignore: { build: ['.expo/'] } },
+  }),
+  runtimePack('browser', 'Browser', 'Standard browser DOM runtime.', {
+    architecture: { tsconfig: { compilerOptions: { lib: ['DOM', 'DOM.Iterable', 'ESNext'] } } },
+  }),
+  runtimePack('bun', 'Bun', 'Experimental Bun JavaScript runtime.', {
+    tier: 'experimental',
+    aiOnly: { tags: ['bun-runtime'], guidance: ['Bun runtime is experimental; verify native module compatibility before deployment.'] },
+  }),
+  runtimePack('deno', 'Deno', 'Experimental Deno runtime.', {
+    tier: 'experimental',
+    aiOnly: { tags: ['deno-runtime'], guidance: ['Deno runtime is experimental; verify npm compatibility and runtime permissions.'] },
+  }),
 
   archPack('app-router-layered', 'App Router Layered', 'Next.js App Router UI and server boundaries with separated domain layers.', { rules: ['layered-architecture'] }),
   archPack('clean-layered', 'Clean Layered', 'Routes -> validators -> services -> repositories -> database layering.', { rules: ['layered-architecture'] }),

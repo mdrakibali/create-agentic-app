@@ -4,6 +4,7 @@ import {
   cleanLine,
   getCommandSafetyRule,
   isFigmaMcpActive,
+  isHooksOptIn,
   normalizeList,
   renderRoleBody,
   renderRuleBody,
@@ -67,7 +68,10 @@ function renderClaudeSkill(skill) {
   if (paths.length > 0) {
     fields.paths = paths;
   }
-  const isReadOnlyAudit = skill.readOnly === true || skill.audit === true || READ_ONLY_AUDIT_SKILLS.has(skill.name);
+  const isReadOnlyAudit = skill.readOnly === true
+    || skill.readOnlyHint === true
+    || skill.audit === true
+    || READ_ONLY_AUDIT_SKILLS.has(skill.name);
   const allowedTools = formatToolsValue(skill.allowedTools) ?? (isReadOnlyAudit ? 'Read, Grep, Glob' : null);
   if (allowedTools) {
     fields['allowed-tools'] = allowedTools;
@@ -85,7 +89,7 @@ function renderClaudeAgent(role) {
     description: cleanLine(role.description || role.id),
     model: 'inherit',
   };
-  const skills = toStringArray(role.skills);
+  const skills = toStringArray(role.skills ?? role.recommendedSkills);
   if (skills.length > 0) {
     fields.skills = skills;
   }
@@ -165,7 +169,7 @@ export function renderClaudeFiles(ir) {
     });
   }
 
-  if (ir?.qualityGates?.hooksOptIn === true) {
+  if (isHooksOptIn(ir)) {
     files[META.settingsPath] = renderClaudeSettings(ir);
   }
 

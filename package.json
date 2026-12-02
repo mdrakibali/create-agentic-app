@@ -1,7 +1,7 @@
 {
   "name": "create-agentic-app",
-  "version": "0.2.0",
-  "description": "Local agentic project scaffolder for web, mobile and Workers",
+  "version": "0.3.0",
+  "description": "Local-first, stack-configurable Agentic Engineering CLI and AI customization generator",
   "type": "module",
   "bin": {
     "create-agentic-app": "bin/cli.mjs",
@@ -12,14 +12,17 @@
     "src",
     "README.md",
     "GUIDE.bn.md",
+    "CHANGELOG.md",
     "test"
   ],
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test",
-    "check": "node --check bin/cli.mjs && node --test"
+    "test": "node --test test/*.test.mjs",
+    "test:coverage": "node --test --experimental-test-coverage test/*.test.mjs",
+    "test:smoke": "node smoke/online-smoke.mjs",
+    "check": "node -e \"Promise.all([import('node:fs'),import('node:path'),import('node:child_process')]).then(([fs,path,{execFileSync}])=>{for(const dir of ['bin','src','test','smoke']){if(!fs.existsSync(dir))continue;for(const ent of fs.readdirSync(dir,{withFileTypes:true,recursive:true})){if(ent.isFile()&&ent.name.endsWith('.mjs')){execFileSync(process.execPath,['--check',path.join(ent.parentPath,ent.name)],{stdio:'inherit'});}}}})\" && npm test"
   },
   "license": "UNLICENSED",
   "private": true

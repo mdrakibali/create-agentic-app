@@ -159,6 +159,17 @@ export function detectRepository(root) {
     if (['opennext-cloudflare', 'cloudflare-workers'].includes(dimensions.deployment)) dimensions.runtime = 'cloudflare-workers';
     else if (dimensions.framework && RUNTIME_BY_FRAMEWORK[dimensions.framework]) dimensions.runtime = RUNTIME_BY_FRAMEWORK[dimensions.framework];
   }
+  if (!dimensions.database) {
+    if (['neon', 'supabase', 'local-postgres'].includes(dimensions.databaseProvider)) dimensions.database = 'postgresql';
+    else if (['cloudflare-d1', 'local-sqlite', 'turso'].includes(dimensions.databaseProvider)) dimensions.database = 'sqlite';
+    else if (['drizzle', 'drizzle-rc', 'prisma', 'kysely'].includes(dimensions.orm)) {
+      dimensions.database = 'postgresql';
+      warnings.push(`Detected ORM (${dimensions.orm}) without explicit database driver; assuming postgresql for AI context.`);
+    }
+  }
+  if (dimensions.serverState === 'rtk-query' && !dimensions.stateManagement) {
+    dimensions.stateManagement = 'redux-toolkit';
+  }
 
   const monorepoMarkers = [...repo.monorepo.markers, ...(pkg.workspaces.length > 0 ? ['package.json#workspaces'] : [])];
   const monorepo = { detected: monorepoMarkers.length > 0, markers: monorepoMarkers, workspaces: pkg.workspaces };
@@ -201,5 +212,30 @@ export function detectRepository(root) {
         ? 'agentic update .'
         : `agentic init . --project-type ${projectType} --mode ai-only --clients ${clientArg}`,
     },
+  };
+}
+
+/**
+ * Converts a DetectionReport into a partial config object accepted by resolveConfig().
+ *
+ * @param {object} report Output from detectRepository().
+ * @returns {object} Partial configuration compatible with schema.resolveConfig().
+ */
+export function detectionToPartialConfig(report) {
+  if (!report || typeof report !== 'object') return {};
+  const flags = new Set(Array.isArray(report.optionalModules) ? report.optionalModules : []);
+  const clients = report.existingAiClients?.length > 0 ? report.existingAiClients : undefined;
+  return {
+    projectType: report.projectType,
+    dimensions: { ...(report.dimensions || {}) },
+    optionalModules: {
+      honoAdapter: flags.has('hono'),
+      playwright: flags.has('playwright'),
+      ci: flags.has('ci'),
+    },
+    ...(clients ? { clients: [...clients] } : {}),
+    ...(Array.isArray(report.customTechnologies) && report.customTechnologies.length > 0
+      ? { customTechnologies: report.customTechnologies }
+      : {}),
   };
 }
